@@ -1,8 +1,8 @@
-# Azar · ruleta, dados y más
+# ¡De Chiripa! · ruleta, dados y más
 
-Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 caras que puedes pintar y escribir como quieras, números al azar, cara o sello, barajar listas y echar suertes. Funciona en el navegador, sin registro y sin servidor, y se puede instalar como app en el celular o el computador.
+Seis herramientas para decidir las cosas de chiripa: ruleta de nombres, dados de 2 a 100 caras que puedes pintar y escribir como quieras, números al azar, cara o sello, barajar listas y echar suertes. Funciona en el navegador, sin registro y sin servidor, y se puede instalar como app en el celular o el computador.
 
-**Pruébala:** https://jhondiazbotero.github.io/ruleta-y-dados/
+**Pruébala:** https://jhondiazbotero.github.io/de-chiripa/
 
 ![Ruleta con ocho nombres](docs/images/ruleta.webp)
 
@@ -65,11 +65,12 @@ Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 cara
 - Pantalla completa para proyectar y, si se quiere, el resultado a toda pantalla unos segundos.
 - Tema oscuro, claro o el del equipo, y tres mesas: pizarra, fieltro y madera.
 - App instalable (PWA): abre sin barra del navegador y funciona sin internet.
+- Cuando el resultado sale en grande, o los dados sacan el máximo o salen todos iguales, la app grita «¡Chiripazo!».
 - Todo se guarda solo en el navegador (`localStorage`).
 
 ## Instalarla como app
 
-- **Android y computador (Chrome o Edge):** abre la página, entra a Ajustes y toca «Instalar Azar». También sale en el menú del navegador como «Instalar» o «Agregar a pantalla de inicio».
+- **Android y computador (Chrome o Edge):** abre la página, entra a Ajustes y toca «Instalar ¡De Chiripa!». También sale en el menú del navegador como «Instalar» o «Agregar a pantalla de inicio».
 - **iPhone:** abre la página en Safari, toca Compartir y luego «Agregar a inicio».
 
 ## Cómo correrla en tu equipo

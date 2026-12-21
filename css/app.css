@@ -661,7 +661,10 @@ button { cursor: pointer; }
   color: #fff; cursor: pointer; opacity: 0; transition: opacity 240ms var(--ease-out);
 }
 .spotlight.is-open { opacity: 1; }
-.spotlight-label { margin: 0; font-size: clamp(14px, 2.4vw, 22px); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.7; }
+.spotlight-label {
+  margin: 0; font-size: clamp(22px, 4vw, 46px); font-weight: 800; letter-spacing: -0.01em; color: #fff;
+  opacity: 0.92; transform: rotate(-3deg);
+}
 .spotlight-text {
   margin: 0.1em 0 0; font-weight: 800; letter-spacing: -0.04em; line-height: 1; overflow-wrap: anywhere;
   font-size: min(32vh, calc(160vw / (var(--len) + 1)));

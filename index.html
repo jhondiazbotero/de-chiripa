@@ -3,29 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ruleta aleatoria · Azar</title>
+  <title>Ruleta aleatoria · ¡De Chiripa!</title>
   <meta name="description" content="Ruleta aleatoria, dados de 2 a 100 caras con texto y colores a tu gusto, números al azar, cara o sello, barajar listas y echar suertes. Gratis, sin registro y justo.">
   <meta name="theme-color" content="#0a0b0f">
   <meta name="color-scheme" content="dark">
-  <meta property="og:title" content="Azar · Ruleta, dados, moneda y más">
+  <meta property="og:title" content="¡De Chiripa! · Ruleta, dados, moneda y más">
   <meta property="og:description" content="Ruleta, dados personalizables, números al azar, cara o sello, barajar y echar suertes. En el navegador, sin registro.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://jhondiazbotero.github.io/ruleta-y-dados/assets/og-image.jpg">
-  <meta property="og:url" content="https://jhondiazbotero.github.io/ruleta-y-dados/">
+  <meta property="og:image" content="https://jhondiazbotero.github.io/de-chiripa/assets/og-image.jpg">
+  <meta property="og:url" content="https://jhondiazbotero.github.io/de-chiripa/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="canonical" href="https://jhondiazbotero.github.io/ruleta-y-dados/">
+  <link rel="canonical" href="https://jhondiazbotero.github.io/de-chiripa/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Azar">
+  <meta name="apple-mobile-web-app-title" content="De Chiripa">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="assets/fonts/bricolage-var.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     // Tema y mesa antes de pintar, para que no parpadee al cargar.
     try {
-      const p = JSON.parse(localStorage.getItem('azar.v1.prefs') || '{}');
+      // La app se llamaba «Azar»: los datos guardados pasan al nombre nuevo una sola vez.
+      for (const k of Object.keys(localStorage)) {
+        if (k.startsWith('azar.v1.')) {
+          const nk = 'chiripa.v1.' + k.slice(8);
+          if (localStorage.getItem(nk) === null) localStorage.setItem(nk, localStorage.getItem(k));
+          localStorage.removeItem(k);
+        }
+      }
+      const p = JSON.parse(localStorage.getItem('chiripa.v1.prefs') || '{}');
       const dark = p.theme === 'light' ? false : p.theme === 'auto' ? !matchMedia('(prefers-color-scheme: light)').matches : true;
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       document.documentElement.dataset.table = p.table || 'pizarra';
@@ -44,7 +52,7 @@
         <circle cx="21" cy="21" r="2.6" fill="#0a0b0f"/>
         <circle cx="16" cy="16" r="2.6" fill="#0a0b0f"/>
       </svg>
-      <span>Azar</span><span class="sr-only">: herramientas para decidir al azar</span>
+      <span>¡De Chiripa!</span><span class="sr-only">: herramientas para decidir al azar</span>
     </a></h1>
 
     <nav class="modes" role="tablist" aria-label="Herramienta">
@@ -554,7 +562,7 @@
 
     <div class="field">
       <span class="label">App en el celular o el computador</span>
-      <button class="btn btn--primary" id="btn-install" type="button" hidden>Instalar Azar</button>
+      <button class="btn btn--primary" id="btn-install" type="button" hidden>Instalar ¡De Chiripa!</button>
       <p class="field-hint" id="install-status"></p>
       <p class="field-hint">Instalada abre como una app, sin barra del navegador, y funciona sin internet.</p>
     </div>

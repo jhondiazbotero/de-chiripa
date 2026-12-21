@@ -69,7 +69,7 @@ function albedo(kind, base, p) {
     // Mármol blanco: vetas grises. De color: vetas claras, como resina con remolinos.
     const sat = Math.max(...base) - Math.min(...base);
     const whiteish = lum(base) > 0.6 && sat < 40;
-    const vein = whiteish ? base.map((c, i) => c * [0.62, 0.64, 0.7][i]) : base.map((c) => c + (255 - c) * 0.6);
+    const vein = whiteish ? base.map((c, i) => c * [0.62, 0.64, 0.7][i]) : base.map((c) => c + (255 - c) * 0.34);
     const body = base.map((c) => Math.min(255, c * (0.93 + 0.1 * cloud)));
     const halo = 1 - smooth(0, 0.7, Math.abs(Math.sin(t * 1.8)));
     const k = Math.min(0.85, main * 0.7 * (0.35 + fadeMain * 0.65) + halo * 0.16 * fadeMain + thin * 0.2);

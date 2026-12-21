@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que abra sin internet.
 // Al publicar cambios, subir VERSION para que los equipos tomen la versión nueva.
-const VERSION = 'azar-v4';
+const VERSION = 'chiripa-v5';
 const SHELL = [
   './',
   'index.html',

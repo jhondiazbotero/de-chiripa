@@ -194,7 +194,12 @@ export class DiceMode {
     this.renderHistory();
     this.save();
     const same = results.length > 1 && results.every((r) => r === results[0]);
-    if (same) {
+    // Máximo: todas las caras que salieron tienen el número más alto del dado.
+    const nums = this.state.faces.map((f) => (/^-?\d+$/.test(f.text.trim()) ? Number(f.text) : null));
+    const top = nums.every((n) => n !== null) ? Math.max(...nums) : null;
+    const max = top !== null && this.state.faces.length > 2 && results.every((r) => nums[r] === top);
+    if (same || max) {
+      this.app.toast(max ? `¡Chiripazo! ${results.length > 1 ? 'Todos sacaron' : 'Sacaste'} el máximo.` : '¡Chiripazo! Todos iguales.');
       chime();
       const box = this.el.canvas.getBoundingClientRect();
       burst(box.left + box.width / 2, box.top + box.height * 0.4, faces.map((f) => f.color).concat(['#d6ff3f', '#ffffff']));
@@ -202,7 +207,7 @@ export class DiceMode {
     const said = faces.map((f, i) => f.text || `cara ${results[i] + 1}`).join(', ');
     const sum = this.totalOf(faces);
     this.app.spotlight(sum !== null ? `${faces.map((f) => f.text).join(' + ')} = ${sum}` : faces.map((f, i) => f.text || `Cara ${results[i] + 1}`).join(' · '), faces[0].color);
-    this.app.announce(`${results.length > 1 ? 'Resultados' : 'Resultado'}: ${said}${this.totalOf(faces) !== null ? `. Total ${this.totalOf(faces)}` : ''}${same ? '. ¡Todos iguales!' : ''}`);
+    this.app.announce(`${results.length > 1 ? 'Resultados' : 'Resultado'}: ${said}${this.totalOf(faces) !== null ? `. Total ${this.totalOf(faces)}` : ''}${max ? '. ¡Chiripazo! El máximo.' : same ? '. ¡Chiripazo! Todos iguales.' : ''}`);
   }
 
   totalOf(faces) {

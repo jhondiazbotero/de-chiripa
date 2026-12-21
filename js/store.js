@@ -1,6 +1,6 @@
 // Guardado local: todo queda solo en este navegador.
 
-const PREFIX = 'azar.v1.';
+const PREFIX = 'chiripa.v1.';
 
 export const store = {
   get(key, fallback) {

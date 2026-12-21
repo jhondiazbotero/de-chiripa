@@ -51,7 +51,7 @@ const BIG = ['never', 'fullscreen', 'always'];
 const app = {
   mode: 'ruleta',
   // Resultado a pantalla completa: se cierra solo, con clic o con cualquier tecla.
-  spotlight(text, color = '#d6ff3f') {
+  spotlight(text, color = '#d6ff3f', title = '¡Chiripazo!') {
     const on = prefs.big === 'always' || (prefs.big === 'fullscreen' && document.fullscreenElement);
     if (!on || !text) return;
     document.querySelector('.spotlight')?.remove();
@@ -61,7 +61,7 @@ const app = {
     el.setAttribute('role', 'presentation');
     const label = document.createElement('p');
     label.className = 'spotlight-label';
-    label.textContent = 'Resultado';
+    label.textContent = title;
     const big = document.createElement('p');
     big.className = 'spotlight-text';
     big.textContent = text;
@@ -112,7 +112,7 @@ function show(mode, { focus = false } = {}) {
     tab.tabIndex = active ? 0 : -1;
     view.hidden = !active;
   });
-  document.title = `${TITLES[mode]} · Azar`;
+  document.title = `${TITLES[mode]} · ¡De Chiripa!`;
   if (location.hash !== `#${mode}`) history.replaceState(null, '', `#${mode}`);
   store.set('mode', mode);
   const tab = $(`tab-${mode}`);
@@ -203,7 +203,7 @@ function bindSettings() {
     const choice = await deferred.userChoice.catch(() => null);
     deferred = null;
     install.hidden = true;
-    if (choice?.outcome === 'accepted') app.toast('Listo: Azar quedó instalada.');
+    if (choice?.outcome === 'accepted') app.toast('Listo: ¡De Chiripa! quedó instalada.');
   });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
