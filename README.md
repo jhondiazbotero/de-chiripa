@@ -1,12 +1,14 @@
 # Azar · ruleta, dados y más
 
-Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 caras que puedes pintar y escribir como quieras, números al azar, cara o sello, barajar listas y echar suertes. Funciona en el navegador, sin registro y sin servidor.
+Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 caras que puedes pintar y escribir como quieras, números al azar, cara o sello, barajar listas y echar suertes. Funciona en el navegador, sin registro y sin servidor, y se puede instalar como app en el celular o el computador.
 
 **Pruébala:** https://jhondiazbotero.github.io/ruleta-y-dados/
 
 ![Ruleta con ocho nombres](docs/images/ruleta.webp)
 
-![Dos dados de colores para jugar Jenga](docs/images/dados-jenga.webp)
+![Dos dados de mármol con colores para jugar Jenga](docs/images/dados-jenga.webp)
+
+![Dos monedas estilo $1.000 de Colombia](docs/images/moneda.webp)
 
 ## Qué trae
 
@@ -16,6 +18,8 @@ Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 cara
 - Puntero que golpea cada sector, luces en el aro y confeti al final.
 - Ocultar el resultado para que no vuelva a salir, o quitarlo solo al cerrarlo.
 - Cuatro paletas de color, tres duraciones de giro y título opcional.
+- Cada opción puede tener su propio color y un peso de 1 a 10: el sector crece y la opción sale más seguido. El porcentaje real se muestra al lado.
+- Al ocultar una opción, su sector se encoge hasta desaparecer.
 
 ### Dados
 
@@ -23,6 +27,8 @@ Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 cara
 - Cada cara con su propio texto y color. Sirve para el Jenga de colores, para un dado de sí o no o para lo que se te ocurra.
 - Hasta 6 dados a la vez, con el total cuando todas las caras son números.
 - Puntos en vez de números en el dado de 6.
+- Cinco materiales: plástico, mármol, madera, metal y cristal, con bordes biselados que reciben la luz.
+- Cuando se lanzan varios, los dados chocan entre sí antes de caer en su puesto.
 - Los dados se dibujan en 3D con una proyección propia sobre canvas: rebotan, giran y caen con la cara del resultado hacia arriba.
 
 ### Números al azar
@@ -33,8 +39,9 @@ Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 cara
 
 ### Moneda
 
-- Volteo en 3D con canto, sombra y rebote. De 1 a 5 monedas en oro, plata o cobre.
-- Los dos lados se pueden renombrar (Sí y No, dos equipos…).
+- Cuatro diseños: moneda antigua (número y escudo, en oro, plata o cobre), una ilustración inspirada en la moneda de $1.000 de Colombia (tortuga caguama y 1000 pesos), Sí o no, y una con tu propio texto.
+- Las caras se pintan en canvas con relieve, gráfila de puntos, leyendas en arco y desgaste. El canto es estriado y tiene grosor.
+- Volteo en 3D con sombra y rebote. De 1 a 5 monedas.
 - Conteo de cada lado con porcentaje y racha.
 
 ### Barajar
@@ -55,8 +62,15 @@ Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 cara
 - Enlace para compartir la configuración (va en la dirección, no se guarda en ningún lado).
 - Espacio o Enter para girar, lanzar, generar, barajar o voltear la siguiente carta. Escape cierra el resultado de la ruleta.
 - Sonidos hechos con Web Audio, que se pueden silenciar.
-- Pantalla completa para proyectar.
+- Pantalla completa para proyectar y, si se quiere, el resultado a toda pantalla unos segundos.
+- Tema oscuro, claro o el del equipo, y tres mesas: pizarra, fieltro de casino y madera.
+- App instalable (PWA): abre sin barra del navegador y funciona sin internet.
 - Todo se guarda solo en el navegador (`localStorage`).
+
+## Instalarla como app
+
+- **Android y computador (Chrome o Edge):** abre la página, entra a Ajustes y toca «Instalar Azar». También sale en el menú del navegador como «Instalar» o «Agregar a pantalla de inicio».
+- **iPhone:** abre la página en Safari, toca Compartir y luego «Agregar a inicio».
 
 ## Cómo correrla en tu equipo
 
@@ -78,6 +92,8 @@ js/wheel.js         ruleta
 js/dice.js          panel de los dados
 js/numbers.js       números al azar
 js/coin.js          moneda
+js/coin-art.js      dibujo de las caras de las monedas
+js/materials.js     materiales y texturas de los dados
 js/shuffle.js       barajar y hacer grupos
 js/lots.js          echar suertes
 js/dice-render.js   dibujo y animación de los dados
@@ -85,6 +101,8 @@ js/geometry.js      sólidos, cuaterniones y ajuste del texto a cada cara
 js/rng.js           azar criptográfico
 js/sound.js         sonidos
 js/confetti.js      confeti
+sw.js               service worker para usarla sin internet
+manifest.webmanifest datos de la app instalable
 ```
 
 HTML, CSS y JavaScript sin frameworks ni dependencias.
@@ -92,4 +110,5 @@ HTML, CSS y JavaScript sin frameworks ni dependencias.
 ## Licencias
 
 - Código: MIT (ver `LICENSE`).
-- Fuente Bricolage Grotesque: SIL Open Font License 1.1 (`assets/fonts/OFL-BricolageGrotesque.txt`).
+- Fuentes Bricolage Grotesque y Cinzel: SIL Open Font License 1.1 (`assets/fonts/`).
+- La moneda «Estilo $1.000» es una ilustración propia inspirada en la moneda del Banco de la República; no es una reproducción.

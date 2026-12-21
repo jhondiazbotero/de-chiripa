@@ -1,0 +1,48 @@
+{
+  "name": "Azar · ruleta, dados y más",
+  "short_name": "Azar",
+  "description": "Ruleta, dados personalizables, números al azar, cara o sello, barajar y echar suertes.",
+  "lang": "es",
+  "start_url": "./#ruleta",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0b0f",
+  "theme_color": "#0a0b0f",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ruleta",
+      "url": "./#ruleta"
+    },
+    {
+      "name": "Dados",
+      "url": "./#dados"
+    },
+    {
+      "name": "Moneda",
+      "url": "./#moneda"
+    },
+    {
+      "name": "Números al azar",
+      "url": "./#numeros"
+    }
+  ]
+}

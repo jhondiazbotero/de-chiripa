@@ -6,6 +6,7 @@ import { randomInt } from './rng.js';
 import { unlockAudio, chime } from './sound.js';
 import { burst } from './confetti.js';
 import { store } from './store.js';
+import { MATERIALS } from './materials.js';
 import { clamp, debounce, isHexColor, timeLabel } from './util.js';
 
 export const MIN_FACES = 2;
@@ -50,13 +51,14 @@ function templateFaces(key, n, color) {
 }
 
 export function sanitizeDice(raw) {
-  const state = { n: 6, count: 1, template: 'numeros', body: BODY_COLORS[0].hex, pips: false, faces: numberFaces(6, BODY_COLORS[0].hex), history: [], last: [] };
+  const state = { n: 6, count: 1, template: 'numeros', body: BODY_COLORS[0].hex, pips: false, material: 'plastico', faces: numberFaces(6, BODY_COLORS[0].hex), history: [], last: [] };
   if (!raw || typeof raw !== 'object') return state;
   if (Number.isInteger(raw.n)) state.n = clamp(raw.n, MIN_FACES, MAX_FACES);
   if (Number.isInteger(raw.count)) state.count = clamp(raw.count, 1, MAX_DICE);
   if (raw.template in TEMPLATES || raw.template === 'personalizado') state.template = raw.template;
   if (isHexColor(raw.body)) state.body = raw.body;
   state.pips = raw.pips === true;
+  if (raw.material in MATERIALS) state.material = raw.material;
   const faces = Array.isArray(raw.faces) ? raw.faces : [];
   state.faces = Array.from({ length: state.n }, (_, i) => {
     const f = faces[i];
@@ -92,6 +94,7 @@ export class DiceMode {
       faces: $('dice-faces'),
       pipsRow: $('dice-pips-row'),
       pips: $('dice-pips'),
+      material: document.querySelectorAll('input[name="dice-material"]'),
       tip: $('dice-tip'),
       history: $('dice-history'),
       historyEmpty: $('dice-history-empty'),
@@ -109,8 +112,8 @@ export class DiceMode {
   }
 
   apply(results) {
-    const { n, count, faces, pips } = this.state;
-    this.stage.setConfig({ faces: faces.slice(0, n), count, pips }, results);
+    const { n, count, faces, pips, material } = this.state;
+    this.stage.setConfig({ faces: faces.slice(0, n), count, pips, material }, results);
     const info = getShape(n).info;
     this.el.shape.textContent = info.kind === 'prism' ? `Prisma de ${n} caras` : `${info.name} · ${n} caras`;
     this.el.pipsRow.hidden = n !== 6;
@@ -197,6 +200,8 @@ export class DiceMode {
       burst(box.left + box.width / 2, box.top + box.height * 0.4, faces.map((f) => f.color).concat(['#d6ff3f', '#ffffff']));
     }
     const said = faces.map((f, i) => f.text || `cara ${results[i] + 1}`).join(', ');
+    const sum = this.totalOf(faces);
+    this.app.spotlight(sum !== null ? `${faces.map((f) => f.text).join(' + ')} = ${sum}` : faces.map((f, i) => f.text || `Cara ${results[i] + 1}`).join(' · '), faces[0].color);
     this.app.announce(`${results.length > 1 ? 'Resultados' : 'Resultado'}: ${said}${this.totalOf(faces) !== null ? `. Total ${this.totalOf(faces)}` : ''}${same ? '. ¡Todos iguales!' : ''}`);
   }
 
@@ -346,6 +351,7 @@ export class DiceMode {
     count.forEach((r) => { r.checked = Number(r.value) === this.state.count; });
     templates.forEach((r) => { r.checked = r.value === this.state.template; });
     pips.checked = this.state.pips;
+    this.el.material.forEach((r) => { r.checked = r.value === this.state.material; });
     quick.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === this.state.n)));
     this.syncBodies();
   }
@@ -381,6 +387,12 @@ export class DiceMode {
       this.save();
     }));
     templates.forEach((r) => r.addEventListener('change', () => this.setTemplate(r.value)));
+    this.el.material.forEach((r) => r.addEventListener('change', () => {
+      if (!(r.value in MATERIALS)) return;
+      this.state.material = r.value;
+      this.apply(this.state.last.length === this.state.count ? this.state.last : null);
+      this.save();
+    }));
     pips.addEventListener('change', () => {
       this.state.pips = pips.checked;
       this.apply(this.state.last.length === this.state.count ? this.state.last : null);
@@ -406,8 +418,8 @@ export class DiceMode {
   escape() {}
 
   shareState() {
-    const { n, count, template, body, pips, faces } = this.state;
-    return { n, count, template, body, pips, faces: faces.slice(0, n) };
+    const { n, count, template, body, pips, material, faces } = this.state;
+    return { n, count, template, body, pips, material, faces: faces.slice(0, n) };
   }
 
   loadShared(raw) {

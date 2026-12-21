@@ -129,6 +129,7 @@ export class NumbersMode {
     this.renderHistory();
     this.save();
     chime();
+    if (result.length <= 6) this.app.spotlight(result.map(fmt).join(' · '));
     this.app.announce(result.length === 1 ? `Salió el ${fmt(result[0])}` : `Salieron ${result.length} números: ${result.slice(0, 20).map(fmt).join(', ')}`);
   }
 

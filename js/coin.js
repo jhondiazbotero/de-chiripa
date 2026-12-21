@@ -1,21 +1,24 @@
-// Modo moneda: cara o sello con volteo 3D en CSS.
+// Modo moneda: monedas con relieve pintado en canvas y volteo 3D en CSS.
 
 import { randomInt } from './rng.js';
 import { store } from './store.js';
 import { clack, chime, unlockAudio } from './sound.js';
 import { clamp, debounce, prefersReducedMotion, timeLabel } from './util.js';
+import { COIN_DESIGNS, METAL_PALETTES, coinFaceURL, edgeColors, loadCoinFonts } from './coin-art.js';
 
 const MAX_COINS = 5;
-const EDGE_LAYERS = 10;
+const EDGE_LAYERS = 16;
 const $ = (id) => document.getElementById(id);
-export const METALS = { oro: 'Oro', plata: 'Plata', cobre: 'Cobre' };
+const DEFAULT_CUSTOM = ['Cara', 'Sello'];
 
 export function sanitizeCoin(raw) {
-  const s = { count: 1, labels: ['Cara', 'Sello'], metal: 'oro', stats: [0, 0], history: [], last: [] };
+  const s = { count: 1, design: 'antigua', metal: 'oro', custom: DEFAULT_CUSTOM.slice(), stats: [0, 0], history: [], last: [] };
   if (!raw || typeof raw !== 'object') return s;
   if (Number.isInteger(raw.count)) s.count = clamp(raw.count, 1, MAX_COINS);
-  if (Array.isArray(raw.labels)) s.labels = [0, 1].map((i) => (typeof raw.labels[i] === 'string' && raw.labels[i].trim() ? raw.labels[i].slice(0, 12) : s.labels[i]));
-  if (raw.metal in METALS) s.metal = raw.metal;
+  if (raw.design in COIN_DESIGNS) s.design = raw.design;
+  if (raw.metal in METAL_PALETTES) s.metal = raw.metal;
+  const custom = Array.isArray(raw.custom) ? raw.custom : raw.labels;
+  if (Array.isArray(custom)) s.custom = [0, 1].map((i) => (typeof custom[i] === 'string' && custom[i].trim() ? custom[i].trim().slice(0, 10) : DEFAULT_CUSTOM[i]));
   if (Array.isArray(raw.stats)) s.stats = [0, 1].map((i) => (Number.isInteger(raw.stats[i]) && raw.stats[i] >= 0 ? raw.stats[i] : 0));
   if (Array.isArray(raw.history)) s.history = raw.history.filter((h) => h && Array.isArray(h.r)).slice(0, 30);
   if (Array.isArray(raw.last)) s.last = raw.last.filter((x) => x === 0 || x === 1).slice(0, s.count);
@@ -37,6 +40,10 @@ export class CoinMode {
       statB: $('coin-stat-b'),
       bar: $('coin-bar'),
       streak: $('coin-streak'),
+      designs: $('coin-designs'),
+      sidesHint: $('coin-sides-hint'),
+      metalField: $('coin-metal-field'),
+      customField: $('coin-custom-field'),
       labelA: $('coin-label-a'),
       labelB: $('coin-label-b'),
       count: document.querySelectorAll('input[name="coin-count"]'),
@@ -45,61 +52,132 @@ export class CoinMode {
       historyEmpty: $('coin-history-empty'),
     };
     this.save = debounce(() => store.set('coin', this.state), 200);
+    this.paint = debounce(() => this.paintFaces(), 120);
+    this.buildDesigns();
     this.syncForm();
     this.build();
     this.bind();
     this.renderStats();
     this.renderHistory();
+    new ResizeObserver(() => this.paint()).observe(this.el.wrap);
+    loadCoinFonts().then(() => {
+      this.thumbs();
+      this.paintFaces();
+    });
+  }
+
+  get labels() {
+    return COIN_DESIGNS[this.state.design].labels || this.state.custom;
+  }
+
+  look() {
+    return { design: this.state.design, metal: this.state.metal, labels: this.state.custom };
+  }
+
+  // Tarjetas de diseño con la miniatura real de cada moneda.
+  buildDesigns() {
+    this.el.designs.replaceChildren(
+      ...Object.entries(COIN_DESIGNS).map(([key, d]) => {
+        const label = document.createElement('label');
+        label.className = 'coin-design';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'coin-design';
+        input.value = key;
+        input.addEventListener('change', () => this.setDesign(key));
+        const img = document.createElement('img');
+        img.className = 'coin-design-thumb';
+        img.alt = '';
+        img.width = 56;
+        img.height = 56;
+        img.dataset.design = key;
+        const name = document.createElement('span');
+        name.textContent = d.name;
+        label.append(input, img, name);
+        return label;
+      })
+    );
+    this.thumbs();
+  }
+
+  thumbs() {
+    this.el.designs.querySelectorAll('img').forEach((img) => {
+      const design = img.dataset.design;
+      img.src = coinFaceURL({ design, metal: this.state.metal, labels: this.state.custom }, 0, 128);
+    });
   }
 
   syncForm() {
-    const { labelA, labelB, count, metal } = this.el;
-    labelA.value = this.state.labels[0];
-    labelB.value = this.state.labels[1];
+    const { labelA, labelB, count, metal, designs, sidesHint, metalField, customField } = this.el;
+    const d = COIN_DESIGNS[this.state.design];
+    labelA.value = this.state.custom[0];
+    labelB.value = this.state.custom[1];
     count.forEach((r) => { r.checked = Number(r.value) === this.state.count; });
     metal.forEach((r) => { r.checked = r.value === this.state.metal; });
+    designs.querySelectorAll('input').forEach((r) => { r.checked = r.value === this.state.design; });
+    metalField.hidden = !d.metal;
+    customField.hidden = this.state.design !== 'propia';
+    sidesHint.textContent = d.sides
+      ? `${d.labels[0]}: ${d.sides[0].toLowerCase()}. ${d.labels[1]}: ${d.sides[1].toLowerCase()}.${d.metal ? '' : ' Esta moneda trae sus propios colores.'}`
+      : 'Escribe lo que va en cada lado. Ese texto es también el resultado.';
   }
 
-  // Cada moneda: dos caras y discos apilados que forman el canto.
+  setDesign(key) {
+    this.state.design = key;
+    this.syncForm();
+    this.paintFaces();
+    this.renderStats();
+    this.renderHistory();
+    this.save();
+  }
+
+  // Cada moneda: inclinación de mesa, canto de discos estriados y dos caras pintadas.
   build() {
     const { wrap } = this.el;
-    wrap.dataset.metal = this.state.metal;
     wrap.style.setProperty('--coins', String(this.state.count));
     this.coins = Array.from({ length: this.state.count }, (_, i) => {
       const slot = document.createElement('div');
       slot.className = 'coin-slot';
       const shadow = document.createElement('div');
       shadow.className = 'coin-shadow';
+      const tilt = document.createElement('div');
+      tilt.className = 'coin-tilt';
       const coin = document.createElement('div');
       coin.className = 'coin';
       for (let k = 0; k < EDGE_LAYERS; k++) {
         const edge = document.createElement('span');
         edge.className = 'coin-edge';
-        edge.style.transform = `translateZ(${(k - (EDGE_LAYERS - 1) / 2) * 1.1}px)`;
+        edge.style.setProperty('--k', String(k / (EDGE_LAYERS - 1) - 0.5));
         coin.append(edge);
       }
       const faces = [0, 1].map((side) => {
         const face = document.createElement('span');
         face.className = `coin-face coin-face--${side ? 'back' : 'front'}`;
-        const text = document.createElement('span');
-        text.className = 'coin-text';
-        text.textContent = this.state.labels[side];
-        face.append(text);
         coin.append(face);
-        return text;
+        return face;
       });
-      slot.append(shadow, coin);
-      const result = this.state.last[i] ?? 0;
-      const angle = result ? 180 : 0;
+      tilt.append(coin);
+      slot.append(shadow, tilt);
+      const angle = (this.state.last[i] ?? 0) ? 180 : 0;
       coin.style.transform = `rotateX(${angle}deg)`;
       return { slot, coin, shadow, faces, angle };
     });
     wrap.replaceChildren(...this.coins.map((c) => c.slot));
+    this.paintFaces();
   }
 
-  relabel() {
-    this.coins.forEach((c) => c.faces.forEach((t, side) => { t.textContent = this.state.labels[side]; }));
-    this.renderStats();
+  paintFaces() {
+    const first = this.coins[0];
+    if (!first) return;
+    const px = first.slot.clientWidth * Math.min(window.devicePixelRatio || 1, 2);
+    if (!px) return;
+    const look = this.look();
+    const urls = [0, 1].map((side) => `url("${coinFaceURL(look, side, px)}")`);
+    const edge = edgeColors(look.design, look.metal);
+    this.el.wrap.style.setProperty('--edge-l', edge.light);
+    this.el.wrap.style.setProperty('--edge-d', edge.dark);
+    this.coins.forEach((c) => c.faces.forEach((f, side) => { f.style.backgroundImage = urls[side]; }));
+    this.el.wrap.setAttribute('aria-label', `${this.coins.length === 1 ? 'Moneda' : `${this.coins.length} monedas`} ${COIN_DESIGNS[look.design].name.toLowerCase()}`);
   }
 
   trigger() {
@@ -119,14 +197,15 @@ export class CoinMode {
     this.el.go.disabled = false;
     this.state.last = results;
     results.forEach((r) => { this.state.stats[r]++; });
-    this.state.history.unshift({ r: results, t: Date.now() });
+    this.state.history.unshift({ r: results, d: this.state.design, t: Date.now() });
     this.state.history = this.state.history.slice(0, 30);
     this.renderStats(true);
     this.renderHistory();
     this.save();
     chime();
-    const words = results.map((r) => this.state.labels[r]);
+    const words = results.map((r) => this.labels[r]);
     this.app.announce(`Salió ${words.join(', ')}`);
+    this.app.spotlight(words.join(' · '), this.state.design === 'sino' ? (results[0] ? '#d62839' : '#15994c') : '#d4a548');
   }
 
   animateCoin(c, result, index, reduced) {
@@ -143,10 +222,11 @@ export class CoinMode {
     const mid = from + (to - from) * 0.55;
     const dur = 1500 + index * 90;
     const delay = index * 70;
+    const big = this.coins.length > 2 ? 1.06 : 1.15;
     const easing = 'cubic-bezier(.2,.7,.35,1)';
     const anim = c.coin.animate([
       { transform: `translateY(0) rotateX(${from}deg) scale(1)`, easing: 'cubic-bezier(.25,.8,.45,1)' },
-      { transform: `translateY(-${height}px) rotateX(${mid}deg) scale(${this.coins.length > 2 ? 1.06 : 1.15})`, offset: 0.48, easing: 'cubic-bezier(.55,0,.85,.35)' },
+      { transform: `translateY(-${height}px) rotateX(${mid}deg) scale(${big})`, offset: 0.48, easing: 'cubic-bezier(.55,0,.85,.35)' },
       { transform: `translateY(0) rotateX(${to - 12}deg) scale(1)`, offset: 0.86, easing },
       { transform: `translateY(-10px) rotateX(${to + 4}deg) scale(1)`, offset: 0.93, easing },
       { transform: `translateY(0) rotateX(${to}deg) scale(1)` },
@@ -171,25 +251,27 @@ export class CoinMode {
     const total = a + b;
     const pct = (x) => (total ? Math.round((x / total) * 100) : 0);
     const { statA, statB, bar, streak, result } = this.el;
-    statA.textContent = `${this.state.labels[0]} ${a} (${pct(a)} %)`;
-    statB.textContent = `${this.state.labels[1]} ${b} (${pct(b)} %)`;
+    const labels = this.labels;
+    statA.textContent = `${labels[0]} ${a} (${pct(a)} %)`;
+    statB.textContent = `${labels[1]} ${b} (${pct(b)} %)`;
     bar.style.setProperty('--a', String(total ? a / total : 0.5));
     result.classList.remove('is-pending');
     result.classList.toggle('is-fresh', fresh);
     const last = this.state.last;
-    result.textContent = last.length ? last.map((r) => this.state.labels[r]).join(' · ') : 'Toca la moneda para lanzarla';
+    result.textContent = last.length ? last.map((r) => labels[r]).join(' · ') : 'Toca la moneda para lanzarla';
     result.classList.toggle('is-empty', !last.length);
-    // Racha: cuántos lanzamientos seguidos de una sola moneda dieron lo mismo.
+    // Racha: lanzamientos seguidos de una sola moneda con el mismo resultado.
     const singles = this.state.history.filter((h) => h.r.length === 1).map((h) => h.r[0]);
     let n = 0;
     while (n < singles.length && singles[n] === singles[0]) n++;
     streak.hidden = this.state.count !== 1 || n < 2 || this.state.history[0]?.r.length !== 1;
-    streak.textContent = `Racha: ${n} veces ${this.state.labels[singles[0]] ?? ''} seguidas`;
+    streak.textContent = `Racha: ${n} veces ${labels[singles[0]] ?? ''} seguidas`;
   }
 
   renderHistory() {
     const { history, historyEmpty } = this.el;
     historyEmpty.hidden = this.state.history.length > 0;
+    const labels = this.labels;
     history.replaceChildren(
       ...this.state.history.slice(0, 12).map((h) => {
         const li = document.createElement('li');
@@ -202,7 +284,7 @@ export class CoinMode {
         });
         const name = document.createElement('span');
         name.className = 'history-name';
-        name.textContent = h.r.map((r) => this.state.labels[r]).join(' · ');
+        name.textContent = h.r.map((r) => labels[r]).join(' · ');
         const time = document.createElement('time');
         time.dateTime = new Date(h.t).toISOString();
         time.textContent = timeLabel(h.t);
@@ -214,12 +296,14 @@ export class CoinMode {
 
   bind() {
     const { labelA, labelB, count, metal, go, wrap } = this.el;
-    [labelA, labelB].forEach((input, side) => input.addEventListener('input', () => {
-      this.state.labels[side] = input.value.trim().slice(0, 12) || (side ? 'Sello' : 'Cara');
-      this.relabel();
+    [labelA, labelB].forEach((input, side) => input.addEventListener('input', debounce(() => {
+      this.state.custom[side] = input.value.trim().slice(0, 10) || DEFAULT_CUSTOM[side];
+      this.paintFaces();
+      this.thumbs();
+      this.renderStats();
       this.renderHistory();
       this.save();
-    }));
+    }, 200)));
     count.forEach((r) => r.addEventListener('change', () => {
       this.state.count = Number(r.value);
       this.state.last = [];
@@ -229,7 +313,8 @@ export class CoinMode {
     }));
     metal.forEach((r) => r.addEventListener('change', () => {
       this.state.metal = r.value;
-      wrap.dataset.metal = r.value;
+      this.paintFaces();
+      this.thumbs();
       this.save();
     }));
     go.addEventListener('click', () => this.flip());
@@ -243,17 +328,22 @@ export class CoinMode {
     });
   }
 
+  onShow() {
+    this.paintFaces();
+  }
+
   escape() {}
 
   shareState() {
-    const { count, labels, metal } = this.state;
-    return { count, labels, metal };
+    const { count, design, metal, custom } = this.state;
+    return { count, design, metal, custom };
   }
 
   loadShared(raw) {
     this.state = sanitizeCoin({ ...raw, stats: this.state.stats, history: this.state.history });
     this.syncForm();
     this.build();
+    this.thumbs();
     this.renderStats();
   }
 }

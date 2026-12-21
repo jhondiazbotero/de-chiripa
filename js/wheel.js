@@ -8,6 +8,7 @@ import { PALETTES, contrastText, debounce, prefersReducedMotion, timeLabel, mix 
 
 export const MAX_ITEMS = 100;
 const MAX_LEN = 80;
+const MAX_WEIGHT = 10;
 const EXAMPLE = ['Ana', 'Bruno', 'Camila', 'Daniel', 'Elena', 'Felipe', 'Gabriela', 'Hugo'];
 const SPEEDS = {
   corta: { ms: 3200, turns: 4 },
@@ -21,7 +22,7 @@ const mod = (a, n) => ((a % n) + n) % n;
 const $ = (id) => document.getElementById(id);
 
 export function sanitizeWheel(raw) {
-  const state = { title: '', text: EXAMPLE.join('\n'), hidden: [], palette: 'neon', speed: 'normal', autohide: false, history: [] };
+  const state = { title: '', text: EXAMPLE.join('\n'), hidden: [], palette: 'neon', speed: 'normal', autohide: false, history: [], meta: {} };
   if (!raw || typeof raw !== 'object') return state;
   if (typeof raw.title === 'string') state.title = raw.title.slice(0, 60);
   if (typeof raw.text === 'string') state.text = raw.text.slice(0, MAX_ITEMS * (MAX_LEN + 1) * 2);
@@ -31,6 +32,16 @@ export function sanitizeWheel(raw) {
   if (raw.speed in SPEEDS) state.speed = raw.speed;
   state.autohide = raw.autohide === true;
   if (Array.isArray(raw.history)) state.history = raw.history.filter((h) => h && typeof h.name === 'string').slice(0, 20);
+  // Peso (1 a 10) y color propio por opción.
+  if (raw.meta && typeof raw.meta === 'object') {
+    for (const [name, m] of Object.entries(raw.meta).slice(0, MAX_ITEMS)) {
+      if (!m || typeof m !== 'object' || name.length > MAX_LEN) continue;
+      const clean = {};
+      if (Number.isInteger(m.w) && m.w >= 1 && m.w <= MAX_WEIGHT) clean.w = m.w;
+      if (typeof m.c === 'string' && /^#[0-9a-f]{6}$/i.test(m.c)) clean.c = m.c;
+      if (Object.keys(clean).length) state.meta[name] = clean;
+    }
+  }
   return state;
 }
 
@@ -62,6 +73,8 @@ export class WheelMode {
       autohide: $('wheel-autohide'),
       history: $('wheel-history'),
       historyEmpty: $('wheel-history-empty'),
+      details: $('wheel-details'),
+      detailsList: $('wheel-details-list'),
       card: $('wheel-result'),
       cardName: $('wheel-result-name'),
       cardSwatch: $('wheel-result-swatch'),
@@ -90,8 +103,104 @@ export class WheelMode {
     const hidden = new Set(this.state.hidden);
     this.items = this.all.filter((x) => !hidden.has(x));
     this.state.hidden = this.state.hidden.filter((h) => this.all.includes(h));
+    this.weights = this.items.map((x) => this.state.meta[x]?.w || 1);
+    this.geom = this.computeGeom(this.weights);
     this.renderMeta();
+    this.renderDetails();
     this.redraw();
+  }
+
+  // Lista para ajustar color y probabilidad de cada opción distinta.
+  renderDetails() {
+    const { detailsList } = this.el;
+    const names = [...new Set(this.items)];
+    const total = this.weights.reduce((x, y) => x + y, 0) || 1;
+    detailsList.replaceChildren(
+      ...names.map((name) => {
+        const first = this.items.indexOf(name);
+        const copies = this.items.filter((x) => x === name).length;
+        const meta = this.state.meta[name] || {};
+        const w = meta.w || 1;
+        const li = document.createElement('li');
+        li.className = 'wd-row';
+        const color = document.createElement('input');
+        color.type = 'color';
+        color.className = 'face-color';
+        color.value = this.colorFor(first, this.items.length);
+        color.setAttribute('aria-label', `Color de ${name}`);
+        color.addEventListener('input', () => {
+          this.setMeta(name, { c: color.value });
+          this.drawWheel();
+          this.save();
+        });
+        const label = document.createElement('span');
+        label.className = 'wd-name';
+        label.textContent = copies > 1 ? `${name} ×${copies}` : name;
+        const pct = document.createElement('span');
+        pct.className = 'wd-pct';
+        pct.textContent = `${Math.round(((w * copies) / total) * 1000) / 10} %`;
+        const minus = document.createElement('button');
+        minus.type = 'button';
+        minus.className = 'wd-step';
+        minus.textContent = '−';
+        minus.disabled = w <= 1;
+        minus.setAttribute('aria-label', `Menos probabilidad para ${name}`);
+        const value = document.createElement('span');
+        value.className = 'wd-w';
+        value.textContent = `×${w}`;
+        const plus = document.createElement('button');
+        plus.type = 'button';
+        plus.className = 'wd-step';
+        plus.textContent = '+';
+        plus.disabled = w >= MAX_WEIGHT;
+        plus.setAttribute('aria-label', `Más probabilidad para ${name}`);
+        // Se lee el peso al hacer clic: varios clics seguidos suman bien.
+        const current = () => this.state.meta[name]?.w || 1;
+        minus.addEventListener('click', () => this.setWeight(name, current() - 1));
+        plus.addEventListener('click', () => this.setWeight(name, current() + 1));
+        li.append(color, label, pct, minus, value, plus);
+        return li;
+      })
+    );
+  }
+
+  setMeta(name, patch) {
+    const next = { ...(this.state.meta[name] || {}), ...patch };
+    if (next.w === 1) delete next.w;
+    if (Object.keys(next).length) this.state.meta[name] = next;
+    else delete this.state.meta[name];
+  }
+
+  // El sector crece o se encoge animado hasta su nuevo tamaño.
+  setWeight(name, w) {
+    w = Math.max(1, Math.min(MAX_WEIGHT, w));
+    const from = this.weights.slice();
+    this.setMeta(name, { w });
+    const to = this.items.map((x) => this.state.meta[x]?.w || 1);
+    if (this.tweening) this.parse();
+    else this.tweenWeights(from, to, () => this.parse());
+    this.save();
+  }
+
+  tweenWeights(from, to, done) {
+    if (prefersReducedMotion()) {
+      done();
+      return;
+    }
+    this.tweening = true;
+    const t0 = performance.now();
+    const frame = (now) => {
+      const t = Math.min(1, (now - t0) / 420);
+      const e = 1 - (1 - t) ** 3;
+      this.geom = this.computeGeom(from.map((f, i) => f + (to[i] - f) * e));
+      this.drawWheel();
+      if (t < 1) requestAnimationFrame(frame);
+      else {
+        this.tweening = false;
+        done();
+      }
+    };
+    requestAnimationFrame(frame);
   }
 
   renderMeta() {
@@ -128,6 +237,8 @@ export class WheelMode {
   }
 
   colorFor(i, n) {
+    const own = this.state.meta[this.items[i]]?.c;
+    if (own) return own;
     const p = this.palette;
     // El último sector no repite el color del primero, que queda a su lado.
     if (n > 1 && i === n - 1 && i % p.length === 0) return p[1];
@@ -160,12 +271,13 @@ export class WheelMode {
       return;
     }
 
-    const seg = TAU / n;
+    const { starts, sizes } = this.geom;
     for (let i = 0; i < n; i++) {
+      if (sizes[i] <= 0.0005) continue;
       const color = this.colorFor(i, n);
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.arc(0, 0, R, i * seg, (i + 1) * seg);
+      ctx.arc(0, 0, R, starts[i], starts[i] + sizes[i]);
       ctx.closePath();
       ctx.fillStyle = winner >= 0 && i !== winner ? mix(color, '#0a0b0f', 0.62) : color;
       ctx.fill();
@@ -174,27 +286,31 @@ export class WheelMode {
       ctx.strokeStyle = 'rgb(10 11 15 / 0.35)';
       ctx.lineWidth = n > 60 ? 0.5 : 1.25;
       for (let i = 0; i < n; i++) {
+        if (sizes[i] <= 0.0005) continue;
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(i * seg) * R, Math.sin(i * seg) * R);
+        ctx.lineTo(Math.cos(starts[i]) * R, Math.sin(starts[i]) * R);
         ctx.stroke();
       }
     }
 
-    // Etiquetas a lo largo del radio, ajustadas al ancho del sector.
-    const fontSize = Math.max(8, Math.min(R * 0.085, seg * R * 0.62 * 0.62, 30));
-    ctx.font = `650 ${fontSize}px "Bricolage", ui-sans-serif, system-ui, sans-serif`;
+    // Etiquetas a lo largo del radio, ajustadas al ancho de cada sector.
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    // El texto no entra donde el sector ya es más angosto que la letra.
-    const inner = Math.max(R * 0.27, (fontSize * 1.15) / seg);
-    const maxW = Math.max(fontSize * 2, R * 0.9 - inner);
     for (let i = 0; i < n; i++) {
+      const seg = sizes[i];
+      const fontSize = Math.min(R * 0.085, seg * R * 0.62 * 0.62, 30);
+      if (fontSize < 6) continue;
+      ctx.font = `650 ${Math.max(8, fontSize)}px "Bricolage", ui-sans-serif, system-ui, sans-serif`;
+      // El texto no entra donde el sector ya es más angosto que la letra.
+      const inner = Math.max(R * 0.27, (fontSize * 1.15) / Math.min(seg, Math.PI / 2));
+      const maxW = Math.max(fontSize * 2, R * 0.9 - inner);
       const color = this.colorFor(i, n);
       ctx.save();
-      ctx.rotate(i * seg + seg / 2);
+      ctx.rotate(starts[i] + seg / 2);
       const dim = winner >= 0 && i !== winner;
       ctx.fillStyle = dim ? 'rgb(255 255 255 / 0.35)' : contrastText(color);
+      ctx.globalAlpha = Math.min(1, (fontSize - 6) / 3);
       ctx.fillText(this.fit(ctx, this.items[i], maxW), R * 0.9, 0);
       ctx.restore();
     }
@@ -273,8 +389,35 @@ export class WheelMode {
   }
 
   indexAt(rotation) {
-    const n = this.items.length;
-    return Math.floor(mod(-Math.PI / 2 - rotation, TAU) / (TAU / n)) % n;
+    const a = mod(-Math.PI / 2 - rotation, TAU);
+    const { starts, sizes } = this.geom;
+    for (let i = 0; i < starts.length; i++) if (a >= starts[i] && a < starts[i] + sizes[i]) return i;
+    return starts.length - 1;
+  }
+
+  // Ángulo de cada sector proporcional a su peso: el tamaño es la probabilidad.
+  computeGeom(weights) {
+    const total = weights.reduce((x, y) => x + y, 0) || 1;
+    const starts = [];
+    const sizes = [];
+    let acc = 0;
+    weights.forEach((w) => {
+      starts.push(acc);
+      const size = (w / total) * TAU;
+      sizes.push(size);
+      acc += size;
+    });
+    return { starts, sizes };
+  }
+
+  pickWeighted() {
+    const total = this.weights.reduce((x, y) => x + y, 0);
+    let r = randomInt(total);
+    for (let i = 0; i < this.weights.length; i++) {
+      r -= this.weights[i];
+      if (r < 0) return i;
+    }
+    return this.weights.length - 1;
   }
 
   trigger() {
@@ -283,7 +426,7 @@ export class WheelMode {
   }
 
   spin() {
-    if (this.spinning) return;
+    if (this.spinning || this.tweening) return;
     const n = this.items.length;
     if (!n) {
       this.el.items.focus();
@@ -294,10 +437,9 @@ export class WheelMode {
     this.el.stage.classList.add('is-spinning');
     this.el.hint.textContent = 'Girando…';
 
-    const index = randomInt(n);
-    const seg = TAU / n;
+    const index = this.pickWeighted();
     const within = 0.12 + randomFloat() * 0.76;
-    const desired = -Math.PI / 2 - (index + within) * seg;
+    const desired = -Math.PI / 2 - (this.geom.starts[index] + within * this.geom.sizes[index]);
     const reduced = prefersReducedMotion();
     const speed = SPEEDS[this.state.speed];
     const start = this.rotation;
@@ -350,6 +492,7 @@ export class WheelMode {
     this.save();
     this.showResult();
     this.app.announce(`Resultado: ${name}`);
+    this.app.spotlight(name, color);
   }
 
   blink() {
@@ -385,16 +528,28 @@ export class WheelMode {
     if (restoreFocus) this.el.hub.focus({ preventScroll: true });
   }
 
+  // Toda la ruleta (con el aro) es zona de clic, no solo el disco que gira.
+  onWheelClick(e) {
+    const box = this.el.wheel.getBoundingClientRect();
+    const dx = e.clientX - (box.left + box.width / 2);
+    const dy = e.clientY - (box.top + box.height / 2);
+    if (e.detail !== 0 && Math.hypot(dx, dy) > box.width / 2 + 6) return;
+    this.trigger();
+  }
+
   hide(name, close = true) {
-    if (!this.state.hidden.includes(name)) this.state.hidden.push(name);
     if (close) {
       this.result = null;
       this.el.card.classList.remove('is-open');
       this.el.card.hidden = true;
-      this.el.hub.focus({ preventScroll: true });
     }
-    this.parse();
+    if (this.state.hidden.includes(name)) return;
+    this.state.hidden.push(name);
     this.save();
+    // El sector se encoge hasta desaparecer y luego se rehace la ruleta.
+    const from = this.weights.slice();
+    const to = this.items.map((x, i) => (x === name ? 0 : from[i]));
+    this.tweenWeights(from, to, () => this.parse());
   }
 
   unhide(name) {
@@ -474,7 +629,7 @@ export class WheelMode {
   }
 
   bind() {
-    const { items, title, hub, canvas, autohide, speed, cardHide, cardAgain, cardClose, card } = this.el;
+    const { items, title, autohide, speed, cardHide, cardAgain, cardClose, card } = this.el;
     items.addEventListener('input', debounce(() => {
       this.state.text = items.value;
       this.parse();
@@ -485,8 +640,12 @@ export class WheelMode {
       this.renderMeta();
       this.save();
     });
-    hub.addEventListener('click', () => this.trigger());
-    canvas.addEventListener('click', () => this.trigger());
+    this.el.wheel.addEventListener('click', (e) => this.onWheelClick(e));
+    $('wheel-details-reset').addEventListener('click', () => {
+      this.state.meta = {};
+      this.parse();
+      this.save();
+    });
     autohide.addEventListener('change', () => {
       this.state.autohide = autohide.checked;
       this.save();
@@ -526,8 +685,8 @@ export class WheelMode {
   }
 
   shareState() {
-    const { title, palette, speed, autohide } = this.state;
-    return { title, items: this.all, palette, speed, autohide };
+    const { title, palette, speed, autohide, meta } = this.state;
+    return { title, items: this.all, palette, speed, autohide, meta };
   }
 
   loadShared(raw) {

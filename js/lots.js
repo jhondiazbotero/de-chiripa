@@ -158,6 +158,7 @@ export class LotsMode {
     this.renderProgress();
     this.save();
     this.app.announce(`Carta ${pos + 1}: ${value}`);
+    if (!this.revealingAll) this.app.spotlight(value, getComputedStyle(card).getPropertyValue('--c').trim() || undefined);
     if (this.state.open.length === this.cards.length) setTimeout(() => chime(), 300);
   }
 
@@ -205,6 +206,8 @@ export class LotsMode {
     }, 400));
     revealAll.addEventListener('click', () => {
       const closed = this.cards.map((_, pos) => pos).filter((pos) => !this.state.open.includes(pos));
+      this.revealingAll = true;
+      setTimeout(() => { this.revealingAll = false; }, closed.length * 70 + 50);
       closed.forEach((pos, k) => setTimeout(() => this.reveal(pos), prefersReducedMotion() ? 0 : k * 70));
     });
     redeal.addEventListener('click', () => this.redeal());

@@ -42,8 +42,42 @@ function decode(text) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
+const PREFS_DEFAULT = { theme: 'dark', table: 'pizarra', big: 'fullscreen' };
+const prefs = { ...PREFS_DEFAULT, ...store.get('prefs', {}) };
+const THEMES = ['dark', 'light', 'auto'];
+const TABLES = ['pizarra', 'fieltro', 'madera'];
+const BIG = ['never', 'fullscreen', 'always'];
+
 const app = {
   mode: 'ruleta',
+  // Resultado a pantalla completa: se cierra solo, con clic o con cualquier tecla.
+  spotlight(text, color = '#d6ff3f') {
+    const on = prefs.big === 'always' || (prefs.big === 'fullscreen' && document.fullscreenElement);
+    if (!on || !text) return;
+    document.querySelector('.spotlight')?.remove();
+    const el = document.createElement('div');
+    el.className = 'spotlight';
+    el.style.setProperty('--spot', color);
+    el.setAttribute('role', 'presentation');
+    const label = document.createElement('p');
+    label.className = 'spotlight-label';
+    label.textContent = 'Resultado';
+    const big = document.createElement('p');
+    big.className = 'spotlight-text';
+    big.textContent = text;
+    big.style.setProperty('--len', String(Math.min(40, Math.max(3, [...text].length))));
+    el.append(label, big);
+    (document.fullscreenElement || document.body).append(el);
+    requestAnimationFrame(() => el.classList.add('is-open'));
+    const close = () => {
+      el.classList.remove('is-open');
+      setTimeout(() => el.remove(), 250);
+      document.removeEventListener('keydown', close, true);
+    };
+    el.addEventListener('click', close);
+    setTimeout(() => document.addEventListener('keydown', close, true), 300);
+    setTimeout(close, 3200);
+  },
   announce(text) {
     const el = $('announcer');
     el.textContent = '';
@@ -118,6 +152,64 @@ function toggleFullscreen() {
   else stage.requestFullscreen?.().catch(() => app.toast('Este navegador no permite pantalla completa.'));
 }
 
+function applyPrefs() {
+  const root = document.documentElement;
+  const dark = prefs.theme === 'dark' || (prefs.theme === 'auto' && !matchMedia('(prefers-color-scheme: light)').matches);
+  root.dataset.theme = dark ? 'dark' : 'light';
+  root.dataset.table = prefs.table;
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#0a0b0f' : '#f1efe9';
+  document.querySelector('meta[name="color-scheme"]').content = dark ? 'dark' : 'light';
+  for (const [name, value] of [['pref-theme', prefs.theme], ['pref-table', prefs.table], ['pref-big', prefs.big]]) {
+    document.querySelectorAll(`input[name="${name}"]`).forEach((r) => { r.checked = r.value === value; });
+  }
+  modes.ruleta?.redraw?.();
+}
+
+function bindSettings() {
+  const dialog = $('settings');
+  $('btn-settings').addEventListener('click', () => dialog.showModal());
+  $('settings-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  const bindGroup = (name, key, allowed) => document.querySelectorAll(`input[name="${name}"]`).forEach((r) => r.addEventListener('change', () => {
+    if (!allowed.includes(r.value)) return;
+    prefs[key] = r.value;
+    store.set('prefs', prefs);
+    applyPrefs();
+  }));
+  bindGroup('pref-theme', 'theme', THEMES);
+  bindGroup('pref-table', 'table', TABLES);
+  bindGroup('pref-big', 'big', BIG);
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => prefs.theme === 'auto' && applyPrefs());
+
+  // Instalar como app: Chrome y Android dan el aviso; en iPhone se explica el paso.
+  const install = $('btn-install');
+  const status = $('install-status');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let deferred = null;
+  status.textContent = standalone
+    ? 'Ya la tienes instalada: la estás usando como app.'
+    : ios
+      ? 'En iPhone: abre esta página en Safari, toca Compartir y luego «Agregar a inicio».'
+      : 'Si tu navegador lo permite, aparece el botón para instalarla. También puedes buscar «Instalar» o «Agregar a pantalla de inicio» en su menú.';
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferred = e;
+    install.hidden = false;
+  });
+  install.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    const choice = await deferred.userChoice.catch(() => null);
+    deferred = null;
+    install.hidden = true;
+    if (choice?.outcome === 'accepted') app.toast('Listo: Azar quedó instalada.');
+  });
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
 function bindChrome() {
   MODES.forEach((m, i) => {
     const tab = $(`tab-${m}`);
@@ -158,21 +250,35 @@ function bindChrome() {
     location.reload();
   }));
 
-  // Espacio o Enter lanzan, salvo cuando se escribe o se usa un control.
+  // Un clic con el mouse o el dedo no deja el foco pegado en el control:
+  // así la barra espaciadora vuelve a lanzar en vez de repetir ese botón.
+  document.addEventListener('click', (e) => {
+    if (e.detail === 0) return;
+    const control = e.target.closest('button, [role="tab"], input[type="radio"], input[type="checkbox"], summary, label');
+    if (control && !control.closest('dialog')) setTimeout(() => document.activeElement?.matches('button, input[type="radio"], input[type="checkbox"], summary') && document.activeElement.blur(), 0);
+  });
+
+  // Espacio o Enter lanzan, salvo cuando se escribe o cuando el teclado está sobre un control.
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       modes[app.mode].escape();
       return;
     }
     if (e.key !== ' ' && e.key !== 'Enter') return;
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (document.querySelector('dialog[open]')) return;
     const t = e.target;
-    if (t.closest('input, textarea, select, button, a, label, summary, [contenteditable="true"]')) return;
+    const typing = t.closest('input:not([type="radio"]):not([type="checkbox"]), textarea, select, [contenteditable="true"]');
+    if (typing) return;
+    // Sobre una pestaña, Espacio también lanza; sobre otros botones manda el botón.
+    if (t.closest('button:not([role="tab"]), a, summary, input, label') ) return;
     e.preventDefault();
     modes[app.mode].trigger();
   });
 }
 
 bindChrome();
+bindSettings();
+applyPrefs();
 show(readHash());
 window.addEventListener('hashchange', () => show(readHash()));
