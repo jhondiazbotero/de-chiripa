@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ruleta aleatoria · Azar</title>
+  <meta name="description" content="Ruleta aleatoria para elegir nombres y dados de 2 a 100 caras con texto y colores a tu gusto. Gratis, sin registro y justa.">
+  <meta name="theme-color" content="#0a0b0f">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="Azar · Ruleta y dados personalizables">
+  <meta property="og:description" content="Gira una ruleta de nombres o lanza dados de 2 a 100 caras con los colores y textos que quieras.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://jhondiazbotero.github.io/ruleta-y-dados/assets/og-image.jpg">
+  <meta property="og:url" content="https://jhondiazbotero.github.io/ruleta-y-dados/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://jhondiazbotero.github.io/ruleta-y-dados/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bricolage-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="topbar">
+    <h1 class="brand-title"><a class="brand" href="#ruleta">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="3" y="3" width="26" height="26" rx="8" fill="currentColor"/>
+        <circle cx="11" cy="11" r="2.6" fill="#0a0b0f"/>
+        <circle cx="21" cy="21" r="2.6" fill="#0a0b0f"/>
+        <circle cx="16" cy="16" r="2.6" fill="#0a0b0f"/>
+      </svg>
+      <span>Azar</span><span class="sr-only">: ruleta aleatoria y dados personalizables</span>
+    </a></h1>
+
+    <nav class="modes" role="tablist" aria-label="Herramienta">
+      <button class="mode" role="tab" id="tab-ruleta" aria-controls="view-ruleta" aria-selected="true" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" stroke="currentColor" stroke-width="1.4"/></svg>
+        Ruleta
+      </button>
+      <button class="mode" role="tab" id="tab-dados" aria-controls="view-dados" aria-selected="false" tabindex="-1" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
+        Dados
+      </button>
+    </nav>
+
+    <div class="tools">
+      <button class="icon-btn" id="btn-sound" type="button" aria-pressed="true" aria-label="Silenciar" title="Silenciar">
+        <svg class="when-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="when-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-share" type="button" aria-label="Copiar enlace para compartir" title="Copiar enlace para compartir">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-fullscreen" type="button" aria-pressed="false" aria-label="Pantalla completa" title="Pantalla completa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="contenido" class="layout">
+
+    <!-- Ruleta -->
+    <section class="view" id="view-ruleta" role="tabpanel" aria-labelledby="tab-ruleta">
+      <div class="stage stage--wheel" id="wheel-stage">
+        <p class="stage-title" id="wheel-title-display" hidden></p>
+        <div class="wheel" id="wheel">
+          <canvas class="wheel-rim" id="wheel-rim" aria-hidden="true"></canvas>
+          <canvas class="wheel-disc" id="wheel-canvas" role="img" aria-label="Ruleta"></canvas>
+          <svg class="wheel-pointer" id="wheel-pointer" viewBox="0 0 40 52" aria-hidden="true">
+            <path d="M20 50 4 14A16 16 0 1 1 36 14Z" fill="#f4f3ee"/>
+            <circle cx="20" cy="16" r="6" fill="#0a0b0f"/>
+          </svg>
+          <button class="wheel-hub" id="wheel-spin" type="button">Girar</button>
+        </div>
+        <p class="stage-hint" id="wheel-hint">Toca la ruleta o pulsa Espacio</p>
+
+        <div class="result-card" id="wheel-result" hidden>
+          <div class="result-card-inner" role="dialog" aria-modal="false" aria-labelledby="wheel-result-label">
+            <span class="result-swatch" id="wheel-result-swatch" aria-hidden="true"></span>
+            <p class="result-label" id="wheel-result-label">Salió</p>
+            <p class="result-name" id="wheel-result-name"></p>
+            <div class="result-actions">
+              <button class="btn btn--primary" id="wheel-result-again" type="button">Girar otra vez</button>
+              <button class="btn" id="wheel-result-hide" type="button">Ocultar</button>
+              <button class="btn btn--ghost" id="wheel-result-close" type="button">Cerrar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Opciones de la ruleta">
+        <div class="field">
+          <label class="label" for="wheel-title">Título <span class="optional">opcional</span></label>
+          <input class="input" id="wheel-title" type="text" maxlength="60" placeholder="¿Quién empieza?" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label class="label" for="wheel-items">Opciones</label>
+            <span class="counter" id="wheel-count">0 / 100</span>
+          </div>
+          <textarea class="input textarea" id="wheel-items" rows="8" spellcheck="false" aria-describedby="wheel-items-hint wheel-error"></textarea>
+          <p class="field-hint" id="wheel-items-hint">Una por línea. Si escribes una opción dos veces, tiene el doble de probabilidad.</p>
+          <p class="field-error" id="wheel-error" role="alert" hidden></p>
+          <div class="btn-row">
+            <button class="btn btn--small" id="wheel-shuffle" type="button">Mezclar</button>
+            <button class="btn btn--small" id="wheel-sort" type="button">Ordenar A-Z</button>
+            <button class="btn btn--small btn--ghost" id="wheel-example" type="button">Lista de ejemplo</button>
+          </div>
+        </div>
+
+        <div class="field" id="wheel-hidden-section" hidden>
+          <div class="label-row">
+            <span class="label">Ocultas</span>
+            <button class="link-btn" id="wheel-unhide-all" type="button">Mostrar todas</button>
+          </div>
+          <ul class="chips" id="wheel-hidden"></ul>
+          <p class="field-hint">Siguen en la lista, pero no en la ruleta. Toca una para devolverla.</p>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label">Colores</legend>
+          <div class="palettes" id="wheel-palettes"></div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="label">Duración del giro</legend>
+          <div class="segmented">
+            <label><input type="radio" name="wheel-speed" value="corta"><span>Corta</span></label>
+            <label><input type="radio" name="wheel-speed" value="normal"><span>Normal</span></label>
+            <label><input type="radio" name="wheel-speed" value="larga"><span>Larga</span></label>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="wheel-autohide">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>Quitar cada resultado de la ruleta al cerrarlo</span>
+          </label>
+        </fieldset>
+
+        <div class="field">
+          <div class="label-row">
+            <h2 class="label">Últimos resultados</h2>
+            <button class="link-btn" id="wheel-history-clear" type="button">Borrar</button>
+          </div>
+          <p class="field-hint" id="wheel-history-empty">Aquí verás lo que vaya saliendo.</p>
+          <ol class="history" id="wheel-history"></ol>
+        </div>
+
+        <details class="about">
+          <summary>¿Es justa la ruleta?</summary>
+          <p>Sí. Antes de girar, el navegador escoge el resultado con su generador criptográfico, el mismo que usa para la seguridad, y luego la ruleta gira hasta ese punto. Todos los sectores tienen el mismo tamaño y la misma probabilidad.</p>
+          <p>Tus listas y el historial se guardan solo en este navegador. Nada se envía a ningún servidor.</p>
+          <button class="link-btn link-btn--danger" type="button" data-clear-data>Borrar todos los datos guardados</button>
+        </details>
+      </aside>
+    </section>
+
+    <!-- Dados -->
+    <section class="view" id="view-dados" role="tabpanel" aria-labelledby="tab-dados" hidden>
+      <div class="stage stage--dice" id="dice-stage">
+        <canvas class="dice-canvas" id="dice-canvas" role="img" aria-label="Dado"></canvas>
+        <div class="dice-hud">
+          <p class="stage-hint" id="dice-hint">Toca el dado o pulsa Espacio</p>
+          <ul class="result-chips" id="dice-results" aria-label="Resultado"></ul>
+          <p class="dice-total" id="dice-total" hidden>Total <strong>0</strong></p>
+          <button class="btn btn--primary btn--big" id="dice-roll" type="button">Lanzar</button>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Opciones de los dados">
+        <div class="field">
+          <label class="label" for="dice-n">Caras del dado</label>
+          <div class="stepper">
+            <button class="stepper-btn" id="dice-minus" type="button" aria-label="Una cara menos">−</button>
+            <input class="input stepper-input" id="dice-n" type="text" inputmode="numeric" autocomplete="off" aria-describedby="dice-shape dice-n-error">
+            <button class="stepper-btn" id="dice-plus" type="button" aria-label="Una cara más">+</button>
+            <span class="shape-name" id="dice-shape"></span>
+          </div>
+          <p class="field-error" id="dice-n-error" role="alert" hidden>Escribe un número entero entre 2 y 100.</p>
+          <div class="quick" id="dice-quick" aria-label="Caras comunes">
+            <button type="button" data-n="2">2</button>
+            <button type="button" data-n="4">4</button>
+            <button type="button" data-n="6">6</button>
+            <button type="button" data-n="8">8</button>
+            <button type="button" data-n="10">10</button>
+            <button type="button" data-n="12">12</button>
+            <button type="button" data-n="20">20</button>
+          </div>
+          <p class="field-hint" id="dice-tip" hidden>Con más de 30 caras el texto se ve pequeño. Para listas largas, la ruleta se lee mejor.</p>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label">Cuántos dados</legend>
+          <div class="segmented segmented--six">
+            <label><input type="radio" name="dice-count" value="1"><span>1</span></label>
+            <label><input type="radio" name="dice-count" value="2"><span>2</span></label>
+            <label><input type="radio" name="dice-count" value="3"><span>3</span></label>
+            <label><input type="radio" name="dice-count" value="4"><span>4</span></label>
+            <label><input type="radio" name="dice-count" value="5"><span>5</span></label>
+            <label><input type="radio" name="dice-count" value="6"><span>6</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="label">Plantilla</legend>
+          <div class="templates">
+            <label class="template"><input type="radio" name="dice-template" value="numeros"><span class="template-icon template-icon--num" aria-hidden="true">1 2 3</span><span>Números</span></label>
+            <label class="template"><input type="radio" name="dice-template" value="jenga"><span class="template-icon template-icon--rainbow" aria-hidden="true"></span><span>Jenga de colores</span></label>
+            <label class="template"><input type="radio" name="dice-template" value="colores"><span class="template-icon template-icon--dots" aria-hidden="true"></span><span>Solo colores</span></label>
+            <label class="template"><input type="radio" name="dice-template" value="sino"><span class="template-icon template-icon--yn" aria-hidden="true">Sí No</span><span>Sí o no</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <div class="label-row">
+            <span class="label" id="dice-faces-label">Cada cara</span>
+            <button class="link-btn" id="dice-renumber" type="button">Volver a números</button>
+          </div>
+          <div class="bodies">
+            <span class="field-hint">Pintar todas:</span>
+            <div class="swatches" id="dice-bodies"></div>
+          </div>
+          <ol class="faces" id="dice-faces" aria-labelledby="dice-faces-label"></ol>
+          <p class="field-hint">Deja el texto vacío si la cara es solo de color.</p>
+          <label class="switch" id="dice-pips-row" hidden>
+            <input type="checkbox" id="dice-pips">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>Puntos en vez de números</span>
+          </label>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <h2 class="label">Últimos lanzamientos</h2>
+            <button class="link-btn" id="dice-history-clear" type="button">Borrar</button>
+          </div>
+          <p class="field-hint" id="dice-history-empty">Aquí verás lo que vaya saliendo.</p>
+          <ol class="history" id="dice-history"></ol>
+        </div>
+
+        <details class="about">
+          <summary>¿Son justos los dados?</summary>
+          <p>Sí. Cada dado escoge su cara con el generador criptográfico del navegador antes de rodar, así que todas las caras tienen la misma probabilidad. La animación solo muestra el resultado.</p>
+          <p>Los dados de 4, 6, 8, 12 y 20 caras tienen su forma clásica; los de 10 a 24 caras pares son trapezoedros, y los demás, prismas que ruedan.</p>
+          <button class="link-btn link-btn--danger" type="button" data-clear-data>Borrar todos los datos guardados</button>
+        </details>
+      </aside>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="announcer" aria-live="assertive"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
