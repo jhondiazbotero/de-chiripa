@@ -6,7 +6,7 @@ Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 cara
 
 ![Ruleta con ocho nombres](docs/images/ruleta.webp)
 
-![Dos dados de mármol con colores para jugar Jenga](docs/images/dados-jenga.webp)
+![Tres dados de mármol con colores para jugar Jenga](docs/images/dados-jenga.webp)
 
 ![Dos monedas estilo $1.000 de Colombia](docs/images/moneda.webp)
 
@@ -27,7 +27,7 @@ Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 cara
 - Cada cara con su propio texto y color. Sirve para el Jenga de colores, para un dado de sí o no o para lo que se te ocurra.
 - Hasta 6 dados a la vez, con el total cuando todas las caras son números.
 - Puntos en vez de números en el dado de 6.
-- Cinco materiales: plástico, mármol, madera, metal y cristal, con bordes biselados que reciben la luz.
+- Cinco materiales: plástico, mármol, madera, metal y cristal. Las vetas del mármol y de la madera siguen de una cara a la otra, como en un dado tallado de una pieza. Los números van grabados y los bordes biselados reciben la luz.
 - Cuando se lanzan varios, los dados chocan entre sí antes de caer en su puesto.
 - Los dados se dibujan en 3D con una proyección propia sobre canvas: rebotan, giran y caen con la cara del resultado hacia arriba.
 
@@ -40,7 +40,7 @@ Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 cara
 ### Moneda
 
 - Cuatro diseños: moneda antigua (número y escudo, en oro, plata o cobre), una ilustración inspirada en la moneda de $1.000 de Colombia (tortuga caguama y 1000 pesos), Sí o no, y una con tu propio texto.
-- Las caras se pintan en canvas con relieve, gráfila de puntos, leyendas en arco y desgaste. El canto es estriado y tiene grosor.
+- Las caras se pintan en canvas con relieve, gráfila de puntos, leyendas en arco, brillo de acuñación y desgaste. El borde es pulido, el canto es estriado y tiene grosor.
 - Volteo en 3D con sombra y rebote. De 1 a 5 monedas.
 - Conteo de cada lado con porcentaje y racha.
 
@@ -63,7 +63,7 @@ Seis herramientas para decidir al azar: ruleta de nombres, dados de 2 a 100 cara
 - Espacio o Enter para girar, lanzar, generar, barajar o voltear la siguiente carta. Escape cierra el resultado de la ruleta.
 - Sonidos hechos con Web Audio, que se pueden silenciar.
 - Pantalla completa para proyectar y, si se quiere, el resultado a toda pantalla unos segundos.
-- Tema oscuro, claro o el del equipo, y tres mesas: pizarra, fieltro de casino y madera.
+- Tema oscuro, claro o el del equipo, y tres mesas: pizarra, fieltro y madera.
 - App instalable (PWA): abre sin barra del navegador y funciona sin internet.
 - Todo se guarda solo en el navegador (`localStorage`).
 
@@ -93,7 +93,8 @@ js/dice.js          panel de los dados
 js/numbers.js       números al azar
 js/coin.js          moneda
 js/coin-art.js      dibujo de las caras de las monedas
-js/materials.js     materiales y texturas de los dados
+js/materials.js     cómo recibe la luz cada material
+js/dice-skin.js     textura, vetas y números grabados de cada cara
 js/shuffle.js       barajar y hacer grupos
 js/lots.js          echar suertes
 js/dice-render.js   dibujo y animación de los dados

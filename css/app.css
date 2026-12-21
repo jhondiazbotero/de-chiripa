@@ -93,6 +93,9 @@ body {
 }
 
 button, input, textarea, select { font: inherit; color: inherit; }
+/* Párrafos sin palabras sueltas al final y títulos parejos. */
+p, li, summary, .field-hint { text-wrap: pretty; }
+h1, h2, h3, legend, .label, .result-name, .spotlight-text, .lot-text { text-wrap: balance; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 
@@ -401,20 +404,24 @@ button { cursor: pointer; }
 
 /* Selector segmentado */
 .segmented {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  display: flex;
   padding: 4px; gap: 4px; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--radius-sm);
 }
-.segmented label { position: relative; }
+.segmented label { position: relative; flex: 1 1 0; min-width: max-content; }
 .segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .segmented span {
-  display: grid; place-items: center; min-height: 36px; border-radius: 9px;
-  font-weight: 650; color: var(--muted);
+  display: grid; place-items: center; min-height: 36px; border-radius: 9px; padding: 0 10px;
+  font-weight: 650; color: var(--muted); white-space: nowrap;
   transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
 .segmented input:checked + span { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1px #4a5268; }
 .segmented input:focus-visible + span { outline: 2px solid var(--accent-line); outline-offset: 1px; }
 .segmented--six span { font-variant-numeric: tabular-nums; }
-.segmented--wrap { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+.segmented--wrap { display: grid; grid-template-columns: repeat(6, 1fr); }
+.segmented--wrap label { grid-column: span 2; }
+/* Con 5 opciones, la segunda fila reparte el ancho entre las dos últimas. */
+.segmented--wrap label:nth-child(4):nth-last-child(2),
+.segmented--wrap label:nth-child(5):last-child { grid-column: span 3; }
 .segmented--wrap span { font-size: 13.5px; }
 
 /* Interruptor */
@@ -457,6 +464,9 @@ button { cursor: pointer; }
   transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .quick button::before { content: "d"; opacity: 0.6; font-weight: 500; }
+/* Accesos de dados: siempre en una sola fila pareja, sin un botón suelto abajo. */
+.quick:not(.quick--text) { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
+.quick:not(.quick--text) button { padding-inline: 0; min-width: 0; }
 .quick button:active { transform: scale(0.95); }
 .quick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 @media (hover: hover) and (pointer: fine) {
@@ -466,8 +476,8 @@ button { cursor: pointer; }
 
 .templates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .template {
-  position: relative; display: flex; align-items: center; gap: 10px;
-  padding: 10px; border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 8px; text-align: center; white-space: nowrap; border: 1px solid var(--line-2); border-radius: var(--radius-sm);
   font-size: 13.5px; font-weight: 600; line-height: 1.25; cursor: pointer;
   transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
 }
@@ -476,7 +486,7 @@ button { cursor: pointer; }
 .template:has(input:focus-visible) { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 .template-icon {
   flex: none; width: 34px; height: 34px; border-radius: 9px;
-  display: grid; place-items: center; font-size: 9.5px; font-weight: 800; letter-spacing: -0.02em;
+  display: grid; place-items: center; font-size: 12px; font-weight: 800; letter-spacing: 0;
   background: #f3efe6; color: #14161d;
 }
 .template-icon--rainbow { background: conic-gradient(#e5383b 0 60deg, #fb8500 0 120deg, #ffd60a 0 180deg, #2dc653 0 240deg, #2f6bff 0 300deg, #8e44ec 0); }
@@ -488,7 +498,8 @@ button { cursor: pointer; }
     radial-gradient(circle at 70% 70%, #2f6bff 0 5px, transparent 5.5px),
     var(--surface-3);
 }
-.template-icon--yn { background: linear-gradient(90deg, #2dc653 50%, #e5383b 50%); color: #0a0b0f; font-size: 9px; }
+.template-icon--yn { background: linear-gradient(90deg, #1f9d45 50%, #d62839 50%); }
+.template-icon--yn svg { display: block; }
 
 .bodies { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .bodies .field-hint { margin: 0; }

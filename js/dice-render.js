@@ -3,8 +3,9 @@
 import { getShape, fitScale, quat, v3 } from './geometry.js';
 import { randomFloat } from './rng.js';
 import { clack } from './sound.js';
-import { contrastText, hexToRgb, rgbToCss, prefersReducedMotion } from './util.js';
-import { MATERIALS, TEXTURE_SIZE, texture } from './materials.js';
+import { prefersReducedMotion } from './util.js';
+import { MATERIALS } from './materials.js';
+import { bakeFace } from './dice-skin.js';
 
 const FOCAL = 5.5;
 const LIGHT = v3.norm([-0.38, 0.62, 0.72]);
@@ -18,14 +19,6 @@ const BOUNCES = [
   { at: 0.75, len: 0.11, amp: 0.05 },
 ];
 
-const PIPS = {
-  1: [[0, 0]],
-  2: [[-1, 1], [1, -1]],
-  3: [[-1, 1], [0, 0], [1, -1]],
-  4: [[-1, 1], [1, 1], [-1, -1], [1, -1]],
-  5: [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]],
-  6: [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]],
-};
 
 const easeOut = (t, p) => 1 - (1 - t) ** p;
 
@@ -38,12 +31,14 @@ export class DiceStage {
     this.material = MATERIALS.plastico;
     this.metrics = new Map();
     this.fits = new Map();
+    this.skins = new Map();
     this.animating = false;
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
     document.fonts?.ready.then(() => {
       this.metrics.clear();
       this.fits.clear();
+      this.skins.clear();
       this.draw();
     });
   }
@@ -272,19 +267,21 @@ export class DiceStage {
     for (const d of order) this.drawDie(ctx, d, shape, dpr);
   }
 
+  // Sombra doble: una amplia y suave, y otra corta de contacto bajo el dado.
   drawShadow(ctx, d, dpr) {
     const s = this.size;
     const lift = d.h * s * 1.6;
-    const r = s * 1.05 * (1 + d.h * 0.4);
-    ctx.setTransform(dpr, 0, 0, dpr * 0.34, dpr * d.x, dpr * (d.y + s * 0.78));
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-    const alpha = 0.55 / (1 + lift / s);
-    g.addColorStop(0, `rgb(0 0 0 / ${alpha})`);
-    g.addColorStop(1, 'rgb(0 0 0 / 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
+    const fade = 1 / (1 + lift / s);
+    for (const [r, alpha, dy] of [[s * 1.15 * (1 + d.h * 0.5), 0.42, 0.8], [s * 0.72, 0.5 * fade * fade, 0.74]]) {
+      ctx.setTransform(dpr, 0, 0, dpr * 0.34, dpr * (d.x + s * 0.06), dpr * (d.y + s * dy));
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+      g.addColorStop(0, `rgb(0 0 0 / ${alpha * fade})`);
+      g.addColorStop(1, 'rgb(0 0 0 / 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   project(p, cx, cy, scale) {
@@ -292,14 +289,17 @@ export class DiceStage {
     return [cx + p[0] * scale * k, cy - p[1] * scale * k];
   }
 
-  // Luz de la cara según el material: difusa, brillo y, en metal, reflejo del cielo.
-  shade(hex, n, tone = 1) {
+  // Luz según el material: difusa, brillo amplio, brillo fino y, en metal, reflejo del cielo.
+  light(n) {
     const m = this.material;
     const diffuse = Math.max(0, v3.dot(n, LIGHT));
-    const spec = Math.max(0, v3.dot(n, HALF)) ** m.specPow * m.spec;
+    const h = Math.max(0, v3.dot(n, HALF));
     const sky = m.sky ? (n[1] * 0.5 + 0.5) * m.sky : 0;
-    const light = (m.ambient + diffuse * m.diffuse + sky) * tone;
-    return { rgb: hexToRgb(hex).map((x) => x * light + 255 * spec), light };
+    return {
+      l: m.ambient + diffuse * m.diffuse + sky,
+      gloss: h ** 8 * m.gloss,
+      spec: h ** m.specPow * m.spec,
+    };
   }
 
   path(ctx, pts) {
@@ -308,99 +308,84 @@ export class DiceStage {
     ctx.closePath();
   }
 
-  drawDie(ctx, d, shape, dpr) {
+  // Textura de cada cara, en caché mientras no cambien color, texto, material ni tamaño.
+  skin(f, k) {
     const faces = this.config.faces;
+    const face = faces[f.label];
+    const color = f.label >= 0 ? face?.color || faces[0]?.color : faces[0]?.color;
+    const n = faces.length;
+    const pips = f.label >= 0 && this.config.pips && n === 6 ? f.label + 1 : 0;
+    const text = f.label >= 0 && !pips ? (face?.text || '').trim() : '';
+    const underline = n >= 9 && (text === '6' || text === '9');
+    const kind = this.config.material || 'plastico';
+    const tone = f.label >= 0 ? color : shadeHex(color || '#f3efe6', 0.7);
+    const key = [n, shapeKey(f), kind, tone, text, pips, k].join('|');
+    let hit = this.skins.get(key);
+    if (!hit) {
+      hit = bakeFace({
+        face: f, kind, color: tone || '#f3efe6', text, pips, underline,
+        fit: (fc, t, u) => this.labelScale(fc, t, u),
+        metrics: (t) => this.textMetrics(t),
+      }, k);
+      if (this.skins.size > 400) this.skins.clear();
+      this.skins.set(key, hit);
+    }
+    return hit;
+  }
+
+  drawDie(ctx, d, shape, dpr) {
     const m = this.material;
     const scale = this.size * (1 + d.h * 0.14);
     const cx = d.x;
     const cy = d.y - d.h * this.size * 1.6;
     const pts = shape.points.map((p) => quat.rotate(d.q, p));
     const screen = pts.map((p) => this.project(p, cx, cy, scale));
-    const bodyHex = faces[0]?.color || '#f3efe6';
+    const k = Math.min(420, Math.max(48, Math.round((this.size * dpr * 1.1) / 16) * 16));
     const visible = [];
     const hidden = [];
-
     for (const f of shape.faces) {
       const n = quat.rotate(d.q, f.n);
       const c = quat.rotate(d.q, f.c);
       const toCam = v3.sub([0, 0, FOCAL], c);
-      const facing = v3.dot(n, toCam);
-      const hex = f.label >= 0 ? faces[f.label]?.color || bodyHex : bodyHex;
-      const item = { f, n, c, hex, facing: facing / v3.len(toCam) };
-      Object.assign(item, this.shade(hex, n, f.label >= 0 ? 1 : 0.62));
-      (facing > 0 ? visible : hidden).push(item);
+      const item = { f, n, c, outer: f.v.map((i) => screen[i]), ...this.light(n) };
+      (v3.dot(n, toCam) > 0 ? visible : hidden).push(item);
     }
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.lineJoin = 'round';
 
     // Cristal: primero las caras de atrás, que se ven a través.
     if (m.alpha < 1) {
-      ctx.globalAlpha = 0.35;
       for (const item of hidden) {
-        this.path(ctx, item.f.v.map((i) => screen[i]));
-        ctx.fillStyle = rgbToCss(item.rgb.map((x) => x * 0.7));
-        ctx.fill();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalAlpha = 0.4;
+        this.paintSkin(ctx, item, d, cx, cy, scale, dpr, k);
+        ctx.globalAlpha = 1;
       }
     }
 
-    // Silueta redondeada: contorno grueso del tono del bisel.
+    // Silueta redondeada: contorno grueso oscuro que tapa las uniones.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineJoin = 'round';
     ctx.globalAlpha = m.alpha;
     for (const item of visible) {
-      this.path(ctx, item.f.v.map((i) => screen[i]));
-      const edge = rgbToCss(item.rgb.map((x) => x * 0.8));
+      this.path(ctx, item.outer);
+      const sk = this.skin(item.f, k);
+      const avg = sk.avg || (sk.avg = averageColor(sk.canvas));
+      const edge = `rgb(${avg.map((x) => x * Math.min(1, item.l) * 0.7).join(' ')})`;
       ctx.fillStyle = edge;
       ctx.strokeStyle = edge;
-      ctx.lineWidth = Math.max(1.5, scale * (m.bevel ? 0.04 : 0.02));
+      ctx.lineWidth = Math.max(1.5, scale * 0.035);
       ctx.fill();
       ctx.stroke();
     }
 
     for (const item of visible) {
-      const { f, n, c } = item;
-      const k = m.bevel && f.inr > 0.12 ? Math.min(0.3, m.bevel / f.inr) : 0;
-      const outer = f.v.map((i) => pts[i]);
-      const inner3 = outer.map((p) => v3.add(c, v3.mul(v3.sub(p, c), 1 - k)));
-      const innerS = inner3.map((p) => this.project(p, cx, cy, scale));
-      item.inner = innerS;
-      // Bisel: cada borde se ilumina según hacia dónde mira, como una arista redondeada.
-      if (k) {
-        for (let e = 0; e < outer.length; e++) {
-          const e2 = (e + 1) % outer.length;
-          const mid = v3.mul(v3.add(outer[e], outer[e2]), 0.5);
-          const ne = v3.norm(v3.add(n, v3.mul(v3.norm(v3.sub(mid, c)), 0.6)));
-          const { rgb } = this.shade(item.hex, ne, f.label >= 0 ? 1 : 0.62);
-          this.path(ctx, [screen[f.v[e]], screen[f.v[e2]], innerS[e2], innerS[e]]);
-          ctx.fillStyle = rgbToCss(rgb);
-          ctx.strokeStyle = rgbToCss(rgb);
-          ctx.lineWidth = 0.8;
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
-      this.path(ctx, innerS);
-      ctx.fillStyle = rgbToCss(item.rgb);
-      ctx.fill();
-      item.outer = f.v.map((i) => screen[i]);
-      if (m.texture) this.drawTexture(ctx, item, d, cx, cy, scale, dpr);
-      if (m.alpha < 1) {
-        ctx.strokeStyle = 'rgb(255 255 255 / 0.55)';
-        ctx.lineWidth = 1.2;
-        this.path(ctx, f.v.map((i) => screen[i]));
-        ctx.stroke();
-      }
-    }
-    ctx.globalAlpha = 1;
-
-    const top = Math.max(...visible.filter((it) => it.f.label >= 0).map((it) => it.facing));
-    for (const item of visible) {
-      if (item.f.label < 0 || item.facing < 0.12) continue;
-      item.isTop = item.facing === top;
-      this.drawLabel(ctx, item, d, cx, cy, scale, dpr);
+      ctx.globalAlpha = m.alpha;
+      this.paintSkin(ctx, item, d, cx, cy, scale, dpr, k);
+      ctx.globalAlpha = 1;
+      this.paintLight(ctx, item, pts, screen, cx, cy, scale);
     }
   }
 
-  // Ejes de la cara en pantalla, para pegar texto y texturas sobre ella.
+  // Ejes de la cara en pantalla: llevan la textura de la cara a su lugar.
   faceAxes(item, d, cx, cy, scale) {
     const { f, c } = item;
     const right = quat.rotate(d.q, f.right);
@@ -412,71 +397,79 @@ export class DiceStage {
     return { p0, ex: [(pr[0] - p0[0]) / step, (pr[1] - p0[1]) / step], ey: [(pu[0] - p0[0]) / step, (pu[1] - p0[1]) / step] };
   }
 
-  drawTexture(ctx, item, d, cx, cy, scale, dpr) {
-    const pattern = texture(ctx, this.material.texture);
+  paintSkin(ctx, item, d, cx, cy, scale, dpr, k) {
+    const sk = this.skin(item.f, k);
     const { p0, ex, ey } = this.faceAxes(item, d, cx, cy, scale);
-    const k = 2.4 / TEXTURE_SIZE;
-    const shift = (item.f.label + 1) * 53;
     ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.path(ctx, item.outer);
     ctx.clip();
-    pattern.setTransform(new DOMMatrix([ex[0] * k, ex[1] * k, -ey[0] * k, -ey[1] * k, p0[0] + shift, p0[1] + shift * 0.6]));
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = pattern;
-    ctx.fillRect(cx - scale * 2, cy - scale * 2, scale * 4, scale * 4);
+    ctx.setTransform(dpr * ex[0] / k, dpr * ex[1] / k, -dpr * ey[0] / k, -dpr * ey[1] / k, dpr * p0[0], dpr * p0[1]);
+    ctx.drawImage(sk.canvas, -sk.ox, -sk.oy);
     ctx.restore();
   }
 
-  drawLabel(ctx, item, d, cx, cy, scale, dpr) {
-    const { f, c } = item;
-    const face = this.config.faces[f.label];
-    if (!face) return;
-    const n = this.config.faces.length;
-    const usePips = this.config.pips && n === 6;
-    const text = (face.text || '').trim();
-    if (!usePips && !text) return;
-
-    const right = quat.rotate(d.q, f.right);
-    const up = quat.rotate(d.q, f.up);
-    const p0 = this.project(c, cx, cy, scale);
-    const step = 0.05;
-    const pr = this.project(v3.add(c, v3.mul(right, step)), cx, cy, scale);
-    const pu = this.project(v3.add(c, v3.mul(up, step)), cx, cy, scale);
-    const ex = [(pr[0] - p0[0]) / step, (pr[1] - p0[1]) / step];
-    const ey = [(pu[0] - p0[0]) / step, (pu[1] - p0[1]) / step];
-
-    // En metal el brillo cambia mucho el tono: la tinta contrasta con el color iluminado.
-    let dark = contrastText(face.color) !== '#ffffff';
-    if (this.material.sky) {
-      const [r, g, b] = item.rgb.map((x) => Math.min(255, x) / 255);
-      dark = 0.2126 * r * r + 0.7152 * g * g + 0.0722 * b * b > 0.3;
+  // Luz encima de la textura: sombra, brillo amplio en degradé, brillo fino y biseles.
+  paintLight(ctx, item, pts, screen, cx, cy, scale) {
+    const { f, n, c, outer, l, gloss, spec } = item;
+    const m = this.material;
+    this.path(ctx, outer);
+    if (l < 1) {
+      ctx.fillStyle = `rgb(0 0 0 / ${Math.min(0.85, 1 - l)})`;
+      ctx.fill();
     }
-    const ink = dark ? [20, 22, 29] : [255, 255, 255].map((x) => x * Math.min(1, item.light + 0.25));
-    ctx.fillStyle = rgbToCss(ink);
-    // Las caras de lado se atenúan para que la del resultado mande.
-    ctx.globalAlpha = item.isTop ? 1 : Math.max(0, Math.min(0.6, 0.25 + (item.facing - 0.35) * 1.6));
-
-    if (usePips) {
-      const k = (f.inr * 0.6) / FONT_PX;
-      ctx.setTransform(dpr * ex[0] * k, dpr * ex[1] * k, -dpr * ey[0] * k, -dpr * ey[1] * k, dpr * p0[0], dpr * p0[1]);
-      for (const [px, py] of PIPS[f.label + 1]) {
-        ctx.beginPath();
-        ctx.arc(px * 85, -py * 85, 26, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else {
-      const underline = n >= 9 && (text === '6' || text === '9');
-      const s = this.labelScale(f, text, underline);
-      const k = s / FONT_PX;
-      const m = this.textMetrics(text);
-      ctx.setTransform(dpr * ex[0] * k, dpr * ex[1] * k, -dpr * ey[0] * k, -dpr * ey[1] * k, dpr * p0[0], dpr * p0[1]);
-      ctx.font = `700 ${FONT_PX}px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      const shift = underline ? -10 : 0;
-      ctx.fillText(text, 0, (m.asc - m.desc) / 2 + shift);
-      if (underline) ctx.fillRect(-m.width * 0.38, (m.asc - m.desc) / 2 + shift + 10, m.width * 0.76, 9);
+    const [x0, y0] = this.project(c, cx, cy, scale);
+    const reach = scale * Math.max(0.4, f.inr * 1.6);
+    if (gloss > 0.01) {
+      const g = ctx.createLinearGradient(x0 - LIGHT[0] * reach, y0 + LIGHT[1] * reach, x0 + LIGHT[0] * reach, y0 - LIGHT[1] * reach);
+      g.addColorStop(0, `rgb(255 255 255 / ${Math.min(0.55, gloss)})`);
+      g.addColorStop(1, 'rgb(255 255 255 / 0)');
+      ctx.fillStyle = g;
+      ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    if (spec > 0.01) {
+      ctx.fillStyle = `rgb(255 255 255 / ${Math.min(0.6, spec)})`;
+      ctx.fill();
+    }
+    if (!m.bevel || f.inr < 0.12) return;
+    // Bisel: una franja por borde que se aclara o se oscurece según hacia dónde mira.
+    const kIn = Math.min(0.3, m.bevel / f.inr);
+    const outer3 = f.v.map((i) => pts[i]);
+    const inner = outer3.map((p) => this.project(v3.add(c, v3.mul(v3.sub(p, c), 1 - kIn)), cx, cy, scale));
+    for (let e = 0; e < outer3.length; e++) {
+      const e2 = (e + 1) % outer3.length;
+      const mid = v3.mul(v3.add(outer3[e], outer3[e2]), 0.5);
+      const ne = v3.norm(v3.add(n, v3.mul(v3.norm(v3.sub(mid, c)), 0.9)));
+      const le = this.light(ne);
+      const diff = le.l - l;
+      this.path(ctx, [screen[f.v[e]], screen[f.v[e2]], inner[e2], inner[e]]);
+      ctx.fillStyle = diff > 0 ? `rgb(255 255 255 / ${Math.min(0.45, diff * 0.9 + le.spec * 0.8)})` : `rgb(0 0 0 / ${Math.min(0.45, -diff * 0.9)})`;
+      ctx.fill();
+    }
+    // Cristal: las aristas brillan como el canto de un vidrio.
+    if (m.glass) {
+      ctx.strokeStyle = 'rgb(255 255 255 / 0.55)';
+      ctx.lineWidth = 1.2;
+      this.path(ctx, outer);
+      ctx.stroke();
+    }
   }
+}
+
+function shadeHex(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((x) => Math.round(x * k));
+  return `#${c.map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function shapeKey(f) {
+  return `${f.label}:${f.c.map((x) => x.toFixed(3)).join(',')}`;
+}
+
+function averageColor(canvas) {
+  const ctx = canvas.getContext('2d');
+  const { data } = ctx.getImageData(Math.floor(canvas.width / 2) - 2, Math.floor(canvas.height / 2) - 2, 4, 4);
+  const sum = [0, 0, 0];
+  for (let i = 0; i < data.length; i += 4) for (let j = 0; j < 3; j++) sum[j] += data[i + j];
+  return sum.map((x) => x / (data.length / 4));
 }

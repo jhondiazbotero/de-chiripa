@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que abra sin internet.
 // Al publicar cambios, subir VERSION para que los equipos tomen la versión nueva.
-const VERSION = 'azar-v3';
+const VERSION = 'azar-v4';
 const SHELL = [
   './',
   'index.html',
@@ -17,6 +17,7 @@ const SHELL = [
   'js/dice-render.js',
   'js/geometry.js',
   'js/materials.js',
+  'js/dice-skin.js',
   'js/numbers.js',
   'js/coin.js',
   'js/coin-art.js',

@@ -145,7 +145,7 @@
             <summary>Color y probabilidad de cada opción</summary>
             <p class="field-hint">Con + la opción ocupa más espacio en la ruleta y sale más seguido. El porcentaje es su probabilidad real. Los emojis también sirven en los nombres.</p>
             <ul class="wd-list" id="wheel-details-list"></ul>
-            <button class="link-btn" id="wheel-details-reset" type="button">Volver todo a igual probabilidad y colores de la paleta</button>
+            <button class="link-btn" id="wheel-details-reset" type="button">Restablecer pesos y colores</button>
           </details>
         </div>
 
@@ -255,10 +255,10 @@
         <fieldset class="field">
           <legend class="label">Plantilla</legend>
           <div class="templates">
-            <label class="template"><input type="radio" name="dice-template" value="numeros"><span class="template-icon template-icon--num" aria-hidden="true">1 2 3</span><span>Números</span></label>
+            <label class="template"><input type="radio" name="dice-template" value="numeros"><span class="template-icon template-icon--num" aria-hidden="true">123</span><span>Números</span></label>
             <label class="template"><input type="radio" name="dice-template" value="jenga"><span class="template-icon template-icon--rainbow" aria-hidden="true"></span><span>Jenga de colores</span></label>
             <label class="template"><input type="radio" name="dice-template" value="colores"><span class="template-icon template-icon--dots" aria-hidden="true"></span><span>Solo colores</span></label>
-            <label class="template"><input type="radio" name="dice-template" value="sino"><span class="template-icon template-icon--yn" aria-hidden="true">Sí No</span><span>Sí o no</span></label>
+            <label class="template"><input type="radio" name="dice-template" value="sino"><span class="template-icon template-icon--yn" aria-hidden="true"><svg viewBox="0 0 34 34" width="34" height="34"><path d="M5 17.5l3.5 3.5 6-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21.5 12.5l7 9m0-9l-7 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></span><span>Sí o no</span></label>
           </div>
         </fieldset>
 
@@ -537,7 +537,7 @@
       <legend class="label">Mesa</legend>
       <div class="tables">
         <label class="table-opt"><input type="radio" name="pref-table" value="pizarra"><span class="table-swatch table-swatch--pizarra" aria-hidden="true"></span><span>Pizarra</span></label>
-        <label class="table-opt"><input type="radio" name="pref-table" value="fieltro"><span class="table-swatch table-swatch--fieltro" aria-hidden="true"></span><span>Fieltro de casino</span></label>
+        <label class="table-opt"><input type="radio" name="pref-table" value="fieltro"><span class="table-swatch table-swatch--fieltro" aria-hidden="true"></span><span>Fieltro</span></label>
         <label class="table-opt"><input type="radio" name="pref-table" value="madera"><span class="table-swatch table-swatch--madera" aria-hidden="true"></span><span>Madera</span></label>
       </div>
     </fieldset>
@@ -546,10 +546,10 @@
       <legend class="label">Resultado en grande</legend>
       <div class="segmented">
         <label><input type="radio" name="pref-big" value="never"><span>Nunca</span></label>
-        <label><input type="radio" name="pref-big" value="fullscreen"><span>En pantalla completa</span></label>
+        <label><input type="radio" name="pref-big" value="fullscreen"><span>Al proyectar</span></label>
         <label><input type="radio" name="pref-big" value="always"><span>Siempre</span></label>
       </div>
-      <p class="field-hint">Muestra el resultado a toda pantalla unos segundos. Sirve para proyectar en clase o en una fiesta.</p>
+      <p class="field-hint">Muestra el resultado a toda pantalla unos segundos. «Al proyectar» lo hace solo cuando usas el botón de pantalla completa.</p>
     </fieldset>
 
     <div class="field">
