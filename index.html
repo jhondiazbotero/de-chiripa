@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ruleta aleatoria · Azar</title>
-  <meta name="description" content="Ruleta aleatoria para elegir nombres y dados de 2 a 100 caras con texto y colores a tu gusto. Gratis, sin registro y justa.">
+  <meta name="description" content="Ruleta aleatoria, dados de 2 a 100 caras con texto y colores a tu gusto, números al azar, cara o sello, barajar listas y echar suertes. Gratis, sin registro y justo.">
   <meta name="theme-color" content="#0a0b0f">
   <meta name="color-scheme" content="dark">
-  <meta property="og:title" content="Azar · Ruleta y dados personalizables">
-  <meta property="og:description" content="Gira una ruleta de nombres o lanza dados de 2 a 100 caras con los colores y textos que quieras.">
+  <meta property="og:title" content="Azar · Ruleta, dados, moneda y más">
+  <meta property="og:description" content="Ruleta, dados personalizables, números al azar, cara o sello, barajar y echar suertes. En el navegador, sin registro.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://jhondiazbotero.github.io/ruleta-y-dados/assets/og-image.jpg">
   <meta property="og:url" content="https://jhondiazbotero.github.io/ruleta-y-dados/">
@@ -29,7 +29,7 @@
         <circle cx="21" cy="21" r="2.6" fill="#0a0b0f"/>
         <circle cx="16" cy="16" r="2.6" fill="#0a0b0f"/>
       </svg>
-      <span>Azar</span><span class="sr-only">: ruleta aleatoria y dados personalizables</span>
+      <span>Azar</span><span class="sr-only">: herramientas para decidir al azar</span>
     </a></h1>
 
     <nav class="modes" role="tablist" aria-label="Herramienta">
@@ -40,6 +40,22 @@
       <button class="mode" role="tab" id="tab-dados" aria-controls="view-dados" aria-selected="false" tabindex="-1" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
         Dados
+      </button>
+      <button class="mode" role="tab" id="tab-numeros" aria-controls="view-numeros" aria-selected="false" tabindex="-1" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4.5 9h15M3.5 15h15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Números al azar
+      </button>
+      <button class="mode" role="tab" id="tab-moneda" aria-controls="view-moneda" aria-selected="false" tabindex="-1" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        Moneda
+      </button>
+      <button class="mode" role="tab" id="tab-barajar" aria-controls="view-barajar" aria-selected="false" tabindex="-1" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Barajar
+      </button>
+      <button class="mode" role="tab" id="tab-suertes" aria-controls="view-suertes" aria-selected="false" tabindex="-1" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" transform="rotate(-8 8 13)"/><rect x="11" y="4" width="10" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" transform="rotate(8 16 11)"/></svg>
+        Echar suertes
       </button>
     </nav>
 
@@ -242,6 +258,217 @@
           <summary>¿Son justos los dados?</summary>
           <p>Sí. Cada dado escoge su cara con el generador criptográfico del navegador antes de rodar, así que todas las caras tienen la misma probabilidad. La animación solo muestra el resultado.</p>
           <p>Los dados de 4, 6, 8, 12 y 20 caras tienen su forma clásica; los de 10 a 24 caras pares son trapezoedros, y los demás, prismas que ruedan.</p>
+          <button class="link-btn link-btn--danger" type="button" data-clear-data>Borrar todos los datos guardados</button>
+        </details>
+      </aside>
+    </section>
+    <!-- Números al azar -->
+    <section class="view" id="view-numeros" role="tabpanel" aria-labelledby="tab-numeros" hidden>
+      <div class="stage stage--numbers" id="num-stage">
+        <div class="num-display" id="num-display" role="status" aria-live="off"></div>
+        <div class="stage-bar">
+          <p class="stage-hint" id="num-summary"></p>
+          <button class="btn btn--primary btn--big" id="num-go" type="button">Generar</button>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Opciones de números al azar">
+        <div class="field">
+          <span class="label">Rango</span>
+          <div class="range-row">
+            <label class="mini-field"><span>Desde</span><input class="input input--num" id="num-min" type="text" inputmode="numeric" autocomplete="off" aria-describedby="num-range-error"></label>
+            <label class="mini-field"><span>Hasta</span><input class="input input--num" id="num-max" type="text" inputmode="numeric" autocomplete="off" aria-describedby="num-range-error"></label>
+          </div>
+          <p class="field-error" id="num-range-error" role="alert" hidden></p>
+          <div class="quick quick--text">
+            <button type="button" data-num-preset="1,10,1">1 a 10</button>
+            <button type="button" data-num-preset="1,100,1">1 a 100</button>
+            <button type="button" data-num-preset="0,9,1">Un dígito</button>
+            <button type="button" data-num-preset="1,45,6">Lotería 6 de 45</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="num-count">Cuántos números</label>
+          <input class="input input--num input--short" id="num-count" type="text" inputmode="numeric" autocomplete="off" aria-describedby="num-count-error">
+          <p class="field-error" id="num-count-error" role="alert" hidden></p>
+          <label class="switch">
+            <input type="checkbox" id="num-unique">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>Sin repetir</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="num-sorted">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span>Ordenar de menor a mayor</span>
+          </label>
+          <div class="btn-row">
+            <button class="btn btn--small" id="num-copy" type="button">Copiar resultado</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <h2 class="label">Últimos resultados</h2>
+            <button class="link-btn" id="num-history-clear" type="button">Borrar</button>
+          </div>
+          <p class="field-hint" id="num-history-empty">Aquí verás lo que vaya saliendo.</p>
+          <ol class="history" id="num-history"></ol>
+        </div>
+
+        <details class="about">
+          <summary>¿Cómo se escogen los números?</summary>
+          <p>Con el generador criptográfico del navegador y sin sesgo: cada número del rango tiene la misma probabilidad. Con «Sin repetir», se sacan como bolas de una urna, sin devolverlas.</p>
+          <button class="link-btn link-btn--danger" type="button" data-clear-data>Borrar todos los datos guardados</button>
+        </details>
+      </aside>
+    </section>
+
+    <!-- Moneda -->
+    <section class="view" id="view-moneda" role="tabpanel" aria-labelledby="tab-moneda" hidden>
+      <div class="stage stage--coin" id="coin-stage">
+        <div class="coins" id="coin-wrap" role="img" aria-label="Moneda"></div>
+        <div class="stage-bar">
+          <p class="coin-result" id="coin-result" aria-hidden="true"></p>
+          <p class="coin-streak" id="coin-streak" hidden></p>
+          <button class="btn btn--primary btn--big" id="coin-go" type="button">Lanzar</button>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Opciones de la moneda">
+        <div class="field">
+          <span class="label">Nombre de cada lado</span>
+          <div class="range-row">
+            <label class="mini-field"><span>Lado 1</span><input class="input" id="coin-label-a" type="text" maxlength="12" autocomplete="off"></label>
+            <label class="mini-field"><span>Lado 2</span><input class="input" id="coin-label-b" type="text" maxlength="12" autocomplete="off"></label>
+          </div>
+          <p class="field-hint">Por ejemplo: Sí y No, o el nombre de dos equipos.</p>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label">Cuántas monedas</legend>
+          <div class="segmented">
+            <label><input type="radio" name="coin-count" value="1"><span>1</span></label>
+            <label><input type="radio" name="coin-count" value="2"><span>2</span></label>
+            <label><input type="radio" name="coin-count" value="3"><span>3</span></label>
+            <label><input type="radio" name="coin-count" value="4"><span>4</span></label>
+            <label><input type="radio" name="coin-count" value="5"><span>5</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="label">Metal</legend>
+          <div class="segmented">
+            <label><input type="radio" name="coin-metal" value="oro"><span>Oro</span></label>
+            <label><input type="radio" name="coin-metal" value="plata"><span>Plata</span></label>
+            <label><input type="radio" name="coin-metal" value="cobre"><span>Cobre</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <div class="label-row">
+            <h2 class="label">Conteo</h2>
+            <button class="link-btn" id="coin-reset" type="button">Reiniciar</button>
+          </div>
+          <div class="coin-stats">
+            <span id="coin-stat-a"></span>
+            <span id="coin-stat-b"></span>
+          </div>
+          <div class="coin-bar" id="coin-bar" aria-hidden="true"><span></span></div>
+          <p class="field-hint" id="coin-history-empty">Aquí verás lo que vaya saliendo.</p>
+          <ol class="history" id="coin-history"></ol>
+        </div>
+
+        <details class="about">
+          <summary>¿Es justa la moneda?</summary>
+          <p>Sí. Cada lado tiene exactamente la mitad de probabilidad, escogida con el generador criptográfico del navegador antes del giro. Una moneda de verdad, en cambio, cae un poco más del lado con el que empezó.</p>
+          <button class="link-btn link-btn--danger" type="button" data-clear-data>Borrar todos los datos guardados</button>
+        </details>
+      </aside>
+    </section>
+
+    <!-- Barajar -->
+    <section class="view" id="view-barajar" role="tabpanel" aria-labelledby="tab-barajar" hidden>
+      <div class="stage stage--shuffle" id="shuffle-stage">
+        <div class="shuffle-board" id="shuffle-board" aria-live="off"></div>
+        <div class="stage-bar">
+          <p class="stage-hint" id="shuffle-summary"></p>
+          <button class="btn" id="shuffle-copy" type="button">Copiar</button>
+          <button class="btn btn--primary btn--big" id="shuffle-go" type="button">Barajar</button>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Opciones para barajar">
+        <div class="field">
+          <div class="label-row">
+            <label class="label" for="shuffle-items">Lista</label>
+            <span class="counter" id="shuffle-count">0 / 200</span>
+          </div>
+          <textarea class="input textarea" id="shuffle-items" rows="8" spellcheck="false" aria-describedby="shuffle-hint shuffle-error"></textarea>
+          <p class="field-hint" id="shuffle-hint">Uno por línea: nombres, turnos, tareas o canciones.</p>
+          <p class="field-error" id="shuffle-error" role="alert" hidden></p>
+          <div class="btn-row">
+            <button class="btn btn--small btn--ghost" id="shuffle-example" type="button">Lista de ejemplo</button>
+          </div>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label">Resultado</legend>
+          <div class="segmented">
+            <label><input type="radio" name="shuffle-mode" value="none"><span>Una lista</span></label>
+            <label><input type="radio" name="shuffle-mode" value="groups"><span>N grupos</span></label>
+            <label><input type="radio" name="shuffle-mode" value="size"><span>N por grupo</span></label>
+          </div>
+          <div class="size-row" id="shuffle-size-row" hidden>
+            <label class="label" id="shuffle-size-label" for="shuffle-size">Cuántos grupos</label>
+            <input class="input input--num input--short" id="shuffle-size" type="text" inputmode="numeric" autocomplete="off" aria-describedby="shuffle-size-error">
+            <p class="field-error" id="shuffle-size-error" role="alert" hidden></p>
+          </div>
+          <p class="field-hint">Los grupos quedan parejos: ninguno tiene más de uno de diferencia con otro.</p>
+        </fieldset>
+
+        <details class="about">
+          <summary>¿Cómo se baraja?</summary>
+          <p>Con el algoritmo de Fisher-Yates y el generador criptográfico del navegador: cualquier orden de la lista tiene la misma probabilidad.</p>
+          <button class="link-btn link-btn--danger" type="button" data-clear-data>Borrar todos los datos guardados</button>
+        </details>
+      </aside>
+    </section>
+
+    <!-- Echar suertes -->
+    <section class="view" id="view-suertes" role="tabpanel" aria-labelledby="tab-suertes" hidden>
+      <div class="stage stage--lots" id="lots-stage">
+        <p class="stage-title stage-title--static" id="lots-title-display" hidden></p>
+        <div class="lots-grid" id="lots-grid"></div>
+        <div class="stage-bar">
+          <p class="stage-hint" id="lots-progress"></p>
+          <button class="btn" id="lots-reveal" type="button">Voltear todas</button>
+          <button class="btn btn--primary btn--big" id="lots-redeal" type="button">Repartir de nuevo</button>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Opciones de echar suertes">
+        <div class="field">
+          <label class="label" for="lots-title">Título <span class="optional">opcional</span></label>
+          <input class="input" id="lots-title" type="text" maxlength="60" placeholder="¿Quién lava los platos?" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label class="label" for="lots-items">Lo que va en las cartas</label>
+            <span class="counter" id="lots-count">0 / 100</span>
+          </div>
+          <textarea class="input textarea" id="lots-items" rows="8" spellcheck="false" aria-describedby="lots-hint lots-error"></textarea>
+          <p class="field-hint" id="lots-hint">Una carta por línea. Cada persona toca una carta y la voltea. Si cambias la lista, se reparte de nuevo.</p>
+          <p class="field-error" id="lots-error" role="alert" hidden></p>
+          <div class="btn-row">
+            <button class="btn btn--small btn--ghost" id="lots-example" type="button">Lista de ejemplo</button>
+          </div>
+        </div>
+
+        <details class="about">
+          <summary>¿Cómo se reparten las cartas?</summary>
+          <p>Antes de mostrarlas, se mezclan con el algoritmo de Fisher-Yates y el generador criptográfico del navegador. El contenido de cada carta queda fijo hasta que vuelves a repartir.</p>
           <button class="link-btn link-btn--danger" type="button" data-clear-data>Borrar todos los datos guardados</button>
         </details>
       </aside>

@@ -521,6 +521,10 @@ export class WheelMode {
     if (this.result) this.closeResult();
   }
 
+  onShow() {
+    this.redraw();
+  }
+
   shareState() {
     const { title, palette, speed, autohide } = this.state;
     return { title, items: this.all, palette, speed, autohide };

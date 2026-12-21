@@ -2,11 +2,32 @@
 
 import { WheelMode } from './wheel.js';
 import { DiceMode } from './dice.js';
+import { NumbersMode } from './numbers.js';
+import { CoinMode } from './coin.js';
+import { ShuffleMode } from './shuffle.js';
+import { LotsMode } from './lots.js';
 import { setSoundEnabled } from './sound.js';
 import { store } from './store.js';
 
 const $ = (id) => document.getElementById(id);
-const MODES = ['ruleta', 'dados'];
+const MODES = ['ruleta', 'dados', 'numeros', 'moneda', 'barajar', 'suertes'];
+const TITLES = {
+  ruleta: 'Ruleta aleatoria',
+  dados: 'Dados personalizables',
+  numeros: 'Números al azar',
+  moneda: 'Cara o sello',
+  barajar: 'Barajar y hacer grupos',
+  suertes: 'Echar suertes',
+};
+const STAGES = { ruleta: 'wheel-stage', dados: 'dice-stage', numeros: 'num-stage', moneda: 'coin-stage', barajar: 'shuffle-stage', suertes: 'lots-stage' };
+const SHARED_TOAST = {
+  ruleta: 'Abriste una ruleta compartida.',
+  dados: 'Abriste un dado compartido.',
+  numeros: 'Abriste un rango de números compartido.',
+  moneda: 'Abriste una moneda compartida.',
+  barajar: 'Abriste una lista compartida.',
+  suertes: 'Abriste unas cartas compartidas.',
+};
 
 function encode(obj) {
   const bytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -40,6 +61,10 @@ const app = {
 const modes = {
   ruleta: new WheelMode(app),
   dados: new DiceMode(app),
+  numeros: new NumbersMode(app),
+  moneda: new CoinMode(app),
+  barajar: new ShuffleMode(app),
+  suertes: new LotsMode(app),
 };
 
 function show(mode, { focus = false } = {}) {
@@ -53,21 +78,23 @@ function show(mode, { focus = false } = {}) {
     tab.tabIndex = active ? 0 : -1;
     view.hidden = !active;
   });
-  document.title = mode === 'dados' ? 'Dados personalizables · Azar' : 'Ruleta aleatoria · Azar';
+  document.title = `${TITLES[mode]} · Azar`;
   if (location.hash !== `#${mode}`) history.replaceState(null, '', `#${mode}`);
   store.set('mode', mode);
-  if (focus) $(`tab-${mode}`).focus();
-  if (mode === 'ruleta') modes.ruleta.redraw();
+  const tab = $(`tab-${mode}`);
+  if (focus) tab.focus();
+  tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  modes[mode].onShow?.();
 }
 
 // Enlace compartido: #ruleta=... o #dados=...
 function readHash() {
-  const m = location.hash.match(/^#(ruleta|dados)(?:=([\w-]+))?$/);
+  const m = location.hash.match(new RegExp(`^#(${MODES.join('|')})(?:=([\\w-]+))?$`));
   if (!m) return store.get('mode', 'ruleta');
   if (m[2]) {
     try {
       modes[m[1]].loadShared(decode(m[2]));
-      app.toast(m[1] === 'ruleta' ? 'Abriste una ruleta compartida.' : 'Abriste un dado compartido.');
+      app.toast(SHARED_TOAST[m[1]]);
     } catch {
       app.toast('El enlace compartido no se pudo leer.');
     }
@@ -86,7 +113,7 @@ async function share() {
 }
 
 function toggleFullscreen() {
-  const stage = $(app.mode === 'ruleta' ? 'wheel-stage' : 'dice-stage');
+  const stage = $(STAGES[app.mode]);
   if (document.fullscreenElement) document.exitFullscreen();
   else stage.requestFullscreen?.().catch(() => app.toast('Este navegador no permite pantalla completa.'));
 }
@@ -121,7 +148,7 @@ function bindChrome() {
   $('btn-fullscreen').addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', () => {
     $('btn-fullscreen').setAttribute('aria-pressed', String(Boolean(document.fullscreenElement)));
-    if (app.mode === 'ruleta') setTimeout(() => modes.ruleta.redraw(), 60);
+    setTimeout(() => modes[app.mode].onShow?.(), 60);
   });
 
   document.querySelectorAll('[data-clear-data]').forEach((b) => b.addEventListener('click', () => {
