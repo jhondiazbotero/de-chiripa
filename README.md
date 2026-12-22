@@ -65,13 +65,14 @@ Seis herramientas para decidir las cosas de chiripa: ruleta de nombres, dados de
 - Pantalla completa para proyectar y, si se quiere, el resultado a toda pantalla unos segundos.
 - Tema oscuro, claro o el del equipo, y tres mesas: pizarra, fieltro y madera.
 - App instalable (PWA): abre sin barra del navegador y funciona sin internet.
-- Cuando el resultado sale en grande, o los dados sacan el máximo o salen todos iguales, la app grita «¡Chiripazo!».
+- «¡Chiripazo!»: cuando los dados sacan el máximo o salen todos iguales, o cuando tres monedas o más caen del mismo lado, aparece un letrero de carnaval con banderines, serpentinas y papelitos. Se va solo y no tapa el juego.
 - Todo se guarda solo en el navegador (`localStorage`).
 
 ## Instalarla como app
 
 - **Android y computador (Chrome o Edge):** abre la página, entra a Ajustes y toca «Instalar ¡De Chiripa!». También sale en el menú del navegador como «Instalar» o «Agregar a pantalla de inicio».
 - **iPhone:** abre la página en Safari, toca Compartir y luego «Agregar a inicio».
+- **APK para Android:** [descárgala aquí](https://github.com/jhondiazbotero/de-chiripa-android/releases/latest/download/de-chiripa.apk). Es la misma app empaquetada como archivo. Android pide permiso para instalar apps que no vienen de la tienda. El proyecto Android vive en [de-chiripa-android](https://github.com/jhondiazbotero/de-chiripa-android).
 
 ## Cómo correrla en tu equipo
 

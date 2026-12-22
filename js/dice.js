@@ -4,7 +4,7 @@ import { DiceStage } from './dice-render.js';
 import { getShape } from './geometry.js';
 import { randomInt } from './rng.js';
 import { unlockAudio, chime } from './sound.js';
-import { burst } from './confetti.js';
+import { celebrate } from './fiesta.js';
 import { store } from './store.js';
 import { MATERIALS } from './materials.js';
 import { clamp, debounce, isHexColor, timeLabel } from './util.js';
@@ -199,10 +199,8 @@ export class DiceMode {
     const top = nums.every((n) => n !== null) ? Math.max(...nums) : null;
     const max = top !== null && this.state.faces.length > 2 && results.every((r) => nums[r] === top);
     if (same || max) {
-      this.app.toast(max ? `¡Chiripazo! ${results.length > 1 ? 'Todos sacaron' : 'Sacaste'} el máximo.` : '¡Chiripazo! Todos iguales.');
       chime();
-      const box = this.el.canvas.getBoundingClientRect();
-      burst(box.left + box.width / 2, box.top + box.height * 0.4, faces.map((f) => f.color).concat(['#d6ff3f', '#ffffff']));
+      celebrate(this.el.stage, { detail: max ? (results.length > 1 ? 'Todos sacaron el máximo' : 'Sacaste el máximo') : 'Todos iguales' });
     }
     const said = faces.map((f, i) => f.text || `cara ${results[i] + 1}`).join(', ');
     const sum = this.totalOf(faces);

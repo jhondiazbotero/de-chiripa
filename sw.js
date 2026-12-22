@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que abra sin internet.
 // Al publicar cambios, subir VERSION para que los equipos tomen la versión nueva.
-const VERSION = 'chiripa-v5';
+const VERSION = 'chiripa-v6';
 const SHELL = [
   './',
   'index.html',
@@ -18,6 +18,7 @@ const SHELL = [
   'js/geometry.js',
   'js/materials.js',
   'js/dice-skin.js',
+  'js/fiesta.js',
   'js/numbers.js',
   'js/coin.js',
   'js/coin-art.js',

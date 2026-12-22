@@ -4,6 +4,7 @@ import { randomInt } from './rng.js';
 import { store } from './store.js';
 import { clack, chime, unlockAudio } from './sound.js';
 import { clamp, debounce, prefersReducedMotion, timeLabel } from './util.js';
+import { celebrate } from './fiesta.js';
 import { COIN_DESIGNS, METAL_PALETTES, coinFaceURL, edgeColors, loadCoinFonts } from './coin-art.js';
 
 const MAX_COINS = 5;
@@ -204,7 +205,10 @@ export class CoinMode {
     this.save();
     chime();
     const words = results.map((r) => this.labels[r]);
-    this.app.announce(`Salió ${words.join(', ')}`);
+    // Tres monedas o más y todas del mismo lado: eso es de chiripa.
+    const all = results.length >= 3 && results.every((r) => r === results[0]);
+    if (all) celebrate(this.el.stage, { detail: `Todas cayeron ${this.labels[results[0]]}` });
+    this.app.announce(`Salió ${words.join(', ')}${all ? '. ¡Chiripazo! Todas iguales.' : ''}`);
     this.app.spotlight(words.join(' · '), this.state.design === 'sino' ? (results[0] ? '#d62839' : '#15994c') : '#d4a548');
   }
 

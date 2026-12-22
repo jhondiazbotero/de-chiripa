@@ -361,6 +361,9 @@ button { cursor: pointer; }
 .btn:active { transform: scale(0.97); }
 .btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn--ghost { background: transparent; }
+.btn--apk { margin-top: 10px; width: 100%; text-decoration: none; }
+/* Dentro de la app instalada no tiene sentido ofrecer descargarla. */
+@media (display-mode: standalone) { .only-browser { display: none; } }
 .btn--small { min-height: 34px; padding: 0 12px; font-size: 13.5px; border-radius: 10px; }
 .btn--big { min-height: 52px; padding: 0 34px; font-size: 18px; font-weight: 800; border-radius: 16px; }
 .btn:disabled { opacity: 0.55; cursor: progress; }
@@ -874,6 +877,58 @@ button { cursor: pointer; }
 @media (max-width: 960px) {
   .stage--shuffle { height: auto; min-height: 420px; max-height: 80svh; }
 }
+
+/* «¡Chiripazo!»: letrero de carnaval que aparece y se va solo, sin tapar el juego. */
+.fiesta { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+.fiesta-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fiesta-flags {
+  position: absolute; top: -4px; left: -2%; right: -2%; height: 46px;
+  display: flex; justify-content: space-between; padding: 0 1%;
+  background: radial-gradient(120% 60px at 50% -28px, transparent 60%, rgb(255 255 255 / 0.55) 61%, rgb(255 255 255 / 0.55) 63%, transparent 64%);
+  animation: fiesta-flags 2.6s var(--ease-pop, cubic-bezier(.34,1.56,.64,1)) both;
+}
+.fiesta-flags span {
+  width: 26px; height: 30px; background: var(--c);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  margin-top: calc(6px + 10px * sin(calc(var(--i) * 0.7rad)));
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.25));
+  transform-origin: 50% 0;
+  animation: fiesta-swing 0.9s ease-in-out calc(var(--i) * -0.13s) infinite alternate;
+}
+.fiesta-sign {
+  position: absolute; left: 0; right: 0; top: calc(38px + 1.5cqh);
+  display: grid; justify-items: center; gap: 4px; padding: 0 16px;
+}
+.fiesta-word {
+  margin: 0; display: flex; white-space: nowrap;
+  font-size: clamp(34px, min(9cqw, 11cqh), 96px); font-weight: 800; line-height: 1; letter-spacing: -0.01em;
+  animation: fiesta-wobble 1.1s ease-in-out 0.55s 2 alternate;
+}
+.fiesta-word span {
+  display: inline-block; color: var(--c);
+  -webkit-text-stroke: 0.09em #14101f; paint-order: stroke fill;
+  text-shadow: 0 0.07em 0 #14101f, 0 0.14em 0 rgb(0 0 0 / 0.28);
+  animation: fiesta-pop 0.5s cubic-bezier(.34,1.7,.5,1) calc(var(--i) * 45ms) both;
+}
+.fiesta-detail {
+  margin: 0; padding: 6px 16px; border-radius: 999px;
+  background: #14101f; color: #fff; font-weight: 750; font-size: clamp(13px, 2.1cqh, 17px);
+  box-shadow: 0 0 0 3px #ffd60a; margin-top: -0.35em; position: relative;
+  animation: fiesta-pop 0.45s cubic-bezier(.34,1.7,.5,1) 0.5s both;
+}
+.fiesta.is-leaving .fiesta-sign { animation: fiesta-out 0.45s ease-in both; }
+.fiesta.is-leaving .fiesta-flags { animation: fiesta-flags-out 0.45s ease-in both; }
+.fiesta--calm .fiesta-flags span, .fiesta--calm .fiesta-word { animation: none; }
+@keyframes fiesta-pop {
+  from { opacity: 0; transform: translateY(0.5em) scale(0.2) rotate(var(--r, 0deg)); }
+  70% { opacity: 1; transform: translateY(-0.08em) scale(1.12) rotate(var(--r, 0deg)); }
+  to { opacity: 1; transform: rotate(calc(var(--r, 0deg) * 0.35)); }
+}
+@keyframes fiesta-wobble { from { transform: rotate(-2deg) scale(1); } to { transform: rotate(2deg) scale(1.04); } }
+@keyframes fiesta-swing { from { rotate: -9deg; } to { rotate: 9deg; } }
+@keyframes fiesta-flags { from { transform: translateY(-60px); } to { transform: none; } }
+@keyframes fiesta-flags-out { to { transform: translateY(-60px); opacity: 0; } }
+@keyframes fiesta-out { to { opacity: 0; transform: translateY(-24px) scale(1.12); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

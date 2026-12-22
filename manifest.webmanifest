@@ -30,19 +30,55 @@
   "shortcuts": [
     {
       "name": "Ruleta",
-      "url": "./#ruleta"
+      "url": "./#ruleta",
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "short_name": "Ruleta",
+      "description": "Girar la ruleta"
     },
     {
       "name": "Dados",
-      "url": "./#dados"
+      "url": "./#dados",
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "short_name": "Dados",
+      "description": "Lanzar los dados"
     },
     {
       "name": "Moneda",
-      "url": "./#moneda"
+      "url": "./#moneda",
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "short_name": "Moneda",
+      "description": "Lanzar la moneda"
     },
     {
       "name": "Números al azar",
-      "url": "./#numeros"
+      "url": "./#numeros",
+      "icons": [
+        {
+          "src": "assets/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "short_name": "Números al azar",
+      "description": "Sacar números al azar"
     }
   ]
 }
